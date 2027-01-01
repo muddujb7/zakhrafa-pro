@@ -1,0 +1,12 @@
+{
+  "name": "Zakhrafa Pro | استوديو زخرفة الخطوط",
+  "short_name": "Zakhrafa Pro",
+  "description": "استوديو عالمي لزخرفة النصوص والخطوط العربية والإنجليزية بأكثر من 55 نمطاً مع تصدير PNG.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#090b12",
+  "theme_color": "#f59e0b"
+}
