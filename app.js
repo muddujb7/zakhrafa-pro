@@ -150,6 +150,7 @@ function mapFullwidth(text) {
 const AR_BASE_RE = /^[\u0621-\u064A\u066E-\u06D3]$/;
 const AR_COMB_RE = /[\u064B-\u065F\u0670\u0610-\u061A\u06D6-\u06ED]/;
 const NON_CONN_AR = new Set(['ا','أ','إ','آ','ٱ','د','ذ','ر','ز','و','ؤ','ة','ء','ى','ـ',' ']);
+const AR_VOWEL_LETTERS = new Set(['ا','أ','إ','آ','ٱ','و','ؤ','ي','ى','ة','ء','ـ']);
 
 function splitArabicGraphemes(text) {
   const clusters = [];
@@ -163,8 +164,7 @@ function splitArabicGraphemes(text) {
   return clusters;
 }
 
-function tatweelArabic(text, count = 1) {
-  const pad = 'ـ'.repeat(count);
+function tatweelArabic(text, count = 1, rhythmic = false) {
   const clusters = splitArabicGraphemes(text);
   return clusters.map((cluster, idx) => {
     const base = cluster[0];
@@ -172,27 +172,50 @@ function tatweelArabic(text, count = 1) {
     if (!nextCluster) return cluster;
     const nextBase = nextCluster[0];
     if (NON_CONN_AR.has(base) || nextBase === 'ـ') return cluster;
-    // Keep Lam-Alef ligature intact
     if (base === 'ل' && ['ا', 'أ', 'إ', 'آ'].includes(nextBase)) return cluster;
     if (AR_BASE_RE.test(base) && AR_BASE_RE.test(nextBase)) {
-      return cluster + pad;
+      const len = rhythmic ? ((idx % 3) + 1) : count;
+      return cluster + 'ـ'.repeat(len);
     }
     return cluster;
   }).join('');
 }
 
-const DIACRITICS_1 = ['َ', 'ُ', 'ِ', 'ْ', 'ّ', 'ٌ'];
-const DIACRITICS_2 = ['ٰ', 'ً', 'ٍ', 'َ', 'ُ', 'ّ'];
-function ornateArabic(text, set = DIACRITICS_1) {
+const DIACRITICS_SOFT = ['َ', 'ُ', 'ِ', 'ْ'];
+const DIACRITICS_RICH = ['َ', 'ُ', 'ِ', 'ّ', 'َ', 'ْ'];
+function ornateArabic(text, set = DIACRITICS_SOFT) {
   return splitArabicGraphemes(text).map((cluster, i) => {
     const base = cluster[0];
-    // Preserve existing diacritics if already present on this letter
+    // Preserve existing harakat 100% and never put harakat on vowel/silent letters
     if (cluster.length > 1) return cluster;
-    if (AR_BASE_RE.test(base) && base !== 'ـ') {
+    if (AR_BASE_RE.test(base) && !AR_VOWEL_LETTERS.has(base)) {
       return cluster + set[i % set.length];
     }
     return cluster;
   }).join('');
+}
+
+// Stylistic Arabic letter-form maps (preserve harakat attached to each base letter!)
+const AR_ALT_LIGHT = {
+  ك: 'ڪ', ه: 'ھ', ي: 'ے', ع: '؏', ل: 'ڸ', م: '۾', س: 'ښ', د: 'ﮃ'
+};
+const AR_ALT_HEAVY = {
+  ا: 'إ', ب: 'ٻ', ت: 'ټ', ث: 'ٽ', ج: 'چ', ح: 'ځ', خ: 'څ', د: 'ﮃ', ذ: 'ڌ',
+  ر: 'ڒ', ز: 'ژ', س: 'ښ', ش: 'ڜ', ص: 'ڝ', ض: 'ڞ', ط: 'ڟ', ظ: 'ڠ', ع: '؏',
+  غ: 'ۼ', ف: 'ڤ', ق: 'ڨ', ك: 'ڪ', ل: 'ڸ', م: '۾', ن: 'ڻ', ه: 'ھ', و: 'ۄ', ي: 'ے', ى: 'ے'
+};
+const AR_ALT_PERSO = {
+  ك: 'ک', ي: 'ی', ه: 'ہ', ت: 'ت', ن: 'ں', و: 'ؤ'
+};
+
+function mapArabicAlt(text, altMap, withTatweel = 0) {
+  const mapped = splitArabicGraphemes(text).map((cluster) => {
+    const base = cluster[0];
+    const marks = cluster.slice(1);
+    const rep = altMap[base] || base;
+    return rep + marks;
+  }).join('');
+  return withTatweel > 0 ? tatweelArabic(mapped, withTatweel) : mapped;
 }
 
 function joinArabicGraphemes(text, sep) {
@@ -235,33 +258,23 @@ const STYLES = [
   { id: 'en_brackets', cat: 'en', name: 'Editorial Brackets', fn: (t) => `〔 ${mapAlpha(t, 0x1D5D4, 0x1D5EE, 0x1D7EC)} 〕` },
   { id: 'en_double_angle', cat: 'en', name: 'Classic Angle', fn: (t) => `《 ${mapAlpha(t, 0x1D400, 0x1D41A, 0x1D7CE)} 》` },
 
-  // --- Arabic Unicode Decorations (26) ---
+  // --- Arabic Unicode Styles (Distinct Letter-Forms, Tatweel & Harakat) (16) ---
+  { id: 'ar_alt_light', cat: 'ar', name: 'زخرفة حروف ناعمة (بديلة)', fn: (t) => mapArabicAlt(t, AR_ALT_LIGHT, 1) },
+  { id: 'ar_alt_heavy', cat: 'ar', name: 'حروف مزخرفة كاملة (نادر)', fn: (t) => mapArabicAlt(t, AR_ALT_HEAVY, 1) },
+  { id: 'ar_alt_heavy_raw', cat: 'ar', name: 'حروف مزخرفة بدون تطويل', fn: (t) => mapArabicAlt(t, AR_ALT_HEAVY, 0) },
+  { id: 'ar_alt_perso', cat: 'ar', name: 'أسلوب نستعليق / فارسي', fn: (t) => mapArabicAlt(t, AR_ALT_PERSO, 1) },
   { id: 'ar_tatweel_1', cat: 'ar', name: 'كشيدة عربية ناعمة', fn: (t) => tatweelArabic(t, 1) },
   { id: 'ar_tatweel_2', cat: 'ar', name: 'تطويل ملكي متوازن', fn: (t) => tatweelArabic(t, 2) },
-  { id: 'ar_tatweel_3', cat: 'ar', name: 'تطويل ممدود طويل', fn: (t) => tatweelArabic(t, 3) },
-  { id: 'ar_tashkeel_1', cat: 'ar', name: 'تشكيل أدبي كلاسيكي', fn: (t) => ornateArabic(t, DIACRITICS_1) },
-  { id: 'ar_tashkeel_2', cat: 'ar', name: 'تشكيل + كشيدة ناعمة', fn: (t) => ornateArabic(tatweelArabic(t, 1), DIACRITICS_2) },
-  { id: 'ar_tashkeel_3', cat: 'ar', name: 'تشكيل + تطويل ملكي', fn: (t) => ornateArabic(tatweelArabic(t, 2), DIACRITICS_1) },
-  { id: 'ar_quran', cat: 'ar', name: 'أقواس مزخرفة ﴿ ﴾', fn: (t) => `﴿ ${tatweelArabic(t, 1)} ﴾` },
-  { id: 'ar_ayah', cat: 'ar', name: 'زخرفة آية ۝ ۝', fn: (t) => `۝ ${tatweelArabic(t, 1)} ۝` },
-  { id: 'ar_andalus', cat: 'ar', name: 'زخرفة أندلسية', fn: (t) => `۞ ${tatweelArabic(t, 2)} ۞` },
-  { id: 'ar_editorial', cat: 'ar', name: 'اقتباس أنيق « »', fn: (t) => `« ${tatweelArabic(t, 1)} »` },
+  { id: 'ar_tatweel_rhythm', cat: 'ar', name: 'تطويل إيقاعي متدرج', fn: (t) => tatweelArabic(t, 1, true) },
+  { id: 'ar_tashkeel_1', cat: 'ar', name: 'تشكيل أدبي ذكي', fn: (t) => ornateArabic(t, DIACRITICS_SOFT) },
+  { id: 'ar_tashkeel_2', cat: 'ar', name: 'تشكيل + كشيدة ناعمة', fn: (t) => ornateArabic(tatweelArabic(t, 1), DIACRITICS_RICH) },
+  { id: 'ar_tashkeel_alt', cat: 'ar', name: 'حروف بديلة + تشكيل + كشيدة', fn: (t) => ornateArabic(mapArabicAlt(t, AR_ALT_LIGHT, 1), DIACRITICS_SOFT) },
   { id: 'ar_dots', cat: 'ar', name: 'حروف مفصولة بنقاط', fn: (t) => joinArabicGraphemes(t, '•') },
-  { id: 'ar_dash_sep', cat: 'ar', name: 'حروف مفصولة بشرطات', fn: (t) => joinArabicGraphemes(t, 'ـ') },
-  { id: 'ar_slashes', cat: 'ar', name: 'إطار مائل نظيف', fn: (t) => `⫷ ${tatweelArabic(t, 1)} ⫸` },
-  { id: 'ar_soft', cat: 'ar', name: 'كشيدة طرفية ناعمة', fn: (t) => `ـ ${tatweelArabic(t, 1)} ـ` },
-  { id: 'ar_classic_dec', cat: 'ar', name: 'تزيين نقطي هادئ', fn: (t) => `°•. ${tatweelArabic(t, 1)} .•°` },
-  { id: 'ar_bracket', cat: 'ar', name: 'أقواس فخمة', fn: (t) => `【 ${tatweelArabic(t, 1)} 】` },
-  { id: 'ar_star_line', cat: 'ar', name: 'نجوم هادئة', fn: (t) => `⋆ ${tatweelArabic(t, 1)} ⋆` },
-  { id: 'ar_pipe', cat: 'ar', name: 'تسطير عمودي أنيق', fn: (t) => `│ ${tatweelArabic(t, 1)} │` },
-  { id: 'ar_royal_line', cat: 'ar', name: 'خط ملكي مزدوج', fn: (t) => `━━ ${tatweelArabic(t, 2)} ━━` },
-  { id: 'ar_dotted_line', cat: 'ar', name: 'فاصل ناعم متقطع', fn: (t) => `•┈┈┈ ${tatweelArabic(t, 1)} ┈┈┈•` },
-  { id: 'ar_em_dash', cat: 'ar', name: 'شرطة نجمية أنيقة', fn: (t) => `—✦ ${tatweelArabic(t, 1)} ✦—` },
-  { id: 'ar_corner_soft', cat: 'ar', name: 'إطار زاوي ناعم', fn: (t) => `╰┈ ${tatweelArabic(t, 1)} ┈╯` },
-  { id: 'ar_box_top', cat: 'ar', name: 'إطار هندسي رفيع', fn: (t) => `┌─ ${tatweelArabic(t, 1)} ─┐` },
-  { id: 'ar_double_paren', cat: 'ar', name: 'أقواس دائرية مزدوجة', fn: (t) => `⦅ ${tatweelArabic(t, 1)} ⦆` },
-  { id: 'ar_editorial_br', cat: 'ar', name: 'أقواس تحريرية 〔 〕', fn: (t) => `〔 ${tatweelArabic(t, 1)} 〕` },
-  { id: 'ar_double_ang', cat: 'ar', name: 'زوايا كلاسيكية 《 》', fn: (t) => `《 ${tatweelArabic(t, 1)} 》` },
+  { id: 'ar_stars_in', cat: 'ar', name: 'نجوم بين الحروف', fn: (t) => joinArabicGraphemes(t, '✦') },
+  { id: 'ar_dash_sep', cat: 'ar', name: 'تمديد متقطع بين الحروف', fn: (t) => joinArabicGraphemes(t, 'ـ') },
+  { id: 'ar_quran', cat: 'ar', name: 'أقواس مزخرفة ﴿ ﴾', fn: (t) => `﴿ ${tatweelArabic(t, 1)} ﴾` },
+  { id: 'ar_andalus', cat: 'ar', name: 'زخرفة أندلسية ۞', fn: (t) => `۞ ${mapArabicAlt(t, AR_ALT_LIGHT, 1)} ۞` },
+  { id: 'ar_editorial', cat: 'ar', name: 'اقتباس أنيق « »', fn: (t) => `« ${tatweelArabic(t, 1)} »` },
 
   // --- Visual Calligraphy & Editorial Fonts + PNG Export (30) ---
   { id: 'cal_amiri', cat: 'cal', name: 'خط النسخ الأصيل (Amiri)', font: "'Amiri', serif", fn: (t) => t },
