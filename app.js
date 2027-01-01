@@ -248,7 +248,42 @@ window.copyRaw = async function (text, btn = null) {
       btn.classList.remove('copied');
     }, 1250);
   }
+  recordHistory(text);
   showToast('تم النسخ بنجاح ✓');
+};
+
+const HIST_KEY = 'zakhrafa_pro_history_v1';
+let copyHistory = JSON.parse(localStorage.getItem(HIST_KEY) || '[]');
+
+function recordHistory(text) {
+  if (!text) return;
+  copyHistory = [text, ...copyHistory.filter((x) => x !== text)].slice(0, 12);
+  try { localStorage.setItem(HIST_KEY, JSON.stringify(copyHistory)); } catch {}
+  updateCounts();
+  if (currentTab === 'history') renderHistory();
+}
+
+function renderHistory() {
+  const box = document.getElementById('historyList');
+  if (!box) return;
+  if (!copyHistory.length) {
+    box.innerHTML = '<div style="text-align:center; color:var(--muted); padding:20px;">السجل فارغ حالياً — انسخ أي زخرفة لتظهر هنا.</div>';
+    return;
+  }
+  box.innerHTML = copyHistory.map((item) => `
+    <div class="history-item">
+      <span>${escapeHtml(item)}</span>
+      <button class="copy-btn" style="flex:0 0 auto; padding:6px 14px;" onclick="copyEncoded(this, '${encodeURIComponent(item)}')">📋 نسخ</button>
+    </div>
+  `).join('');
+}
+
+window.clearHistory = function () {
+  copyHistory = [];
+  localStorage.removeItem(HIST_KEY);
+  updateCounts();
+  renderHistory();
+  showToast('تم مسح السجل');
 };
 
 window.copyEncoded = function (btn, encoded) {
@@ -282,6 +317,8 @@ function updateCounts() {
   document.getElementById('cnt-cal').textContent = byCat('cal');
   document.getElementById('cnt-frames').textContent = byCat('frames');
   document.getElementById('cnt-fav').textContent = favIds.size;
+  const histEl = document.getElementById('cnt-hist');
+  if (histEl) histEl.textContent = copyHistory.length;
   document.getElementById('stylesCountChip').textContent = `${STYLES.length} نمط`;
 }
 
@@ -315,55 +352,190 @@ window.exportStylePng = function (styleId) {
   const raw = document.getElementById('textInput').value.trim() || 'مصطفى';
   const text = styleObj.fn(raw);
   const canvas = document.getElementById('exportCanvas');
+  const sizeVal = document.getElementById('pngSizeSelect')?.value || '1200x630';
+  const bgMode = document.getElementById('pngBgSelect')?.value || 'dark';
+  const [w, h] = sizeVal.split('x').map(Number);
+  canvas.width = w || 1200;
+  canvas.height = h || 630;
   const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  // Rich gradient background
-  const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
-  grad.addColorStop(0, '#090b12');
-  grad.addColorStop(0.5, '#1e1b4b');
-  grad.addColorStop(1, '#090b12');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if (bgMode !== 'transparent') {
+    if (bgMode === 'light') {
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    } else if (bgMode === 'gold') {
+      const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+      grad.addColorStop(0, '#451a03');
+      grad.addColorStop(0.5, '#b45309');
+      grad.addColorStop(1, '#451a03');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    } else {
+      const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+      grad.addColorStop(0, '#090b12');
+      grad.addColorStop(0.5, '#1e1b4b');
+      grad.addColorStop(1, '#090b12');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+    ctx.strokeStyle = bgMode === 'light' ? '#0f172a' : '#f59e0b';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(28, 28, canvas.width - 56, canvas.height - 56);
+  }
 
-  // Gold border
-  ctx.strokeStyle = '#f59e0b';
-  ctx.lineWidth = 8;
-  ctx.strokeRect(28, 28, canvas.width - 56, canvas.height - 56);
-
-  // Main decorated text
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = bgMode === 'light' ? '#0f172a' : '#ffffff';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const fontFamily = styleObj.font || "'Cairo', sans-serif";
-  ctx.font = `700 84px ${fontFamily}`;
-  ctx.fillText(text, canvas.width / 2, canvas.height / 2 - 15, canvas.width - 140);
+  const fontSize = canvas.height > 1200 ? 96 : 84;
+  ctx.font = `700 ${fontSize}px ${fontFamily}`;
+  ctx.fillText(text, canvas.width / 2, canvas.height / 2 - 10, canvas.width - 140);
 
-  // Footer watermark
-  ctx.fillStyle = '#fbbf24';
-  ctx.font = "700 26px 'Cairo', sans-serif";
-  ctx.fillText('Zakhrafa Pro', canvas.width / 2, canvas.height - 72);
+  if (bgMode !== 'transparent') {
+    ctx.fillStyle = bgMode === 'light' ? '#b45309' : '#fbbf24';
+    ctx.font = "700 26px 'Cairo', sans-serif";
+    ctx.fillText('Zakhrafa Pro', canvas.width / 2, canvas.height - 72);
+  }
 
   const link = document.createElement('a');
-  link.download = `zakhrafa-${styleId}.png`;
+  link.download = `zakhrafa-${styleId}-${sizeVal}.png`;
   link.href = canvas.toDataURL('image/png');
   link.click();
   showToast('تم تحميل الصورة PNG ✓');
+};
+
+// --- MIX & MATCH CUSTOMIZER ---
+const MIX_FONTS = [
+  { id: 'none', name: 'بدون تغيير (النص الأصلي)', fn: (t) => t },
+  { id: 'tat1', name: 'كشيدة عربية ناعمة', fn: (t) => tatweelArabic(t, 1) },
+  { id: 'tat2', name: 'تطويل ملكي فاخر', fn: (t) => tatweelArabic(t, 2) },
+  { id: 'tash', name: 'تشكيل أدبي + كشيدة', fn: (t) => ornateArabic(tatweelArabic(t, 1), DIACRITICS_1) },
+  { id: 'en_script', name: 'English Royal Script', fn: (t) => mapAlpha(t, 0x1D4D0, 0x1D4EA) },
+  { id: 'en_bold', name: 'English Bold Serif', fn: (t) => mapAlpha(t, 0x1D400, 0x1D41A, 0x1D7CE) },
+  { id: 'en_fraktur', name: 'English Gothic', fn: (t) => mapFraktur(t) },
+  { id: 'en_double', name: 'English Double-Struck', fn: (t) => mapDoubleStruck(t) },
+  { id: 'en_small', name: 'English Small Caps', fn: (t) => [...t.toLowerCase()].map((c) => SMALL_CAPS[c] || c).join('') },
+  { id: 'en_circle', name: 'English Bubbles', fn: (t) => mapCircled(t) }
+];
+
+const MIX_FRAMES = [
+  { id: 'none', name: 'بدون إطار', wrap: (t) => t },
+  { id: 'crown', name: '👑 『 تاج الملوك 』 👑', wrap: (t) => `👑 『 ${t} 』 👑` },
+  { id: 'tribal', name: '꧁༒ إطار الأساطير ༒꧂', wrap: (t) => `꧁༒ ${t} ༒꧂` },
+  { id: 'wings', name: '★彡 أجنحة النجوم 彡★', wrap: (t) => `★彡 ${t} 彡★` },
+  { id: 'quran', name: '﴿ أقواس مزخرفة ﴾', wrap: (t) => `﴿ ${t} ﴾` },
+  { id: 'diamond', name: '❖ ── ألماس فاخر ── ❖', wrap: (t) => `❖ ── ${t} ── ❖` },
+  { id: 'spark', name: '✦ ✧ بريق ✧ ✦', wrap: (t) => `✦ ✧ ${t} ✧ ✦` },
+  { id: 'fire', name: '🔥 ⚡ ناري ⚡ 🔥', wrap: (t) => `🔥 ⚡ ${t} ⚡ 🔥` },
+  { id: 'heart', name: '❥• قلوب أنيقة •❥', wrap: (t) => `❥• ${t} •❥` }
+];
+
+function initMixControls() {
+  const fSel = document.getElementById('mixFontSelect');
+  const frSel = document.getElementById('mixFrameSelect');
+  if (!fSel || !frSel) return;
+  fSel.innerHTML = MIX_FONTS.map((f) => `<option value="${f.id}">${escapeHtml(f.name)}</option>`).join('');
+  frSel.innerHTML = MIX_FRAMES.map((fr) => `<option value="${fr.id}">${escapeHtml(fr.name)}</option>`).join('');
+}
+
+window.renderMixResult = function () {
+  const raw = document.getElementById('textInput').value.trim() || 'مصطفى';
+  const fId = document.getElementById('mixFontSelect')?.value || 'tat1';
+  const frId = document.getElementById('mixFrameSelect')?.value || 'crown';
+  const fontObj = MIX_FONTS.find((x) => x.id === fId) || MIX_FONTS[0];
+  const frameObj = MIX_FRAMES.find((x) => x.id === frId) || MIX_FRAMES[0];
+  const out = frameObj.wrap(fontObj.fn(raw));
+  const box = document.getElementById('mixResultOutput');
+  if (box) box.textContent = out;
+  return out;
+};
+
+window.copyMixResult = function (btn) {
+  window.copyRaw(window.renderMixResult(), btn);
+};
+
+window.randomizeMix = function (stayInMix = false) {
+  const fSel = document.getElementById('mixFontSelect');
+  const frSel = document.getElementById('mixFrameSelect');
+  if (fSel && frSel) {
+    fSel.selectedIndex = Math.floor(Math.random() * MIX_FONTS.length);
+    frSel.selectedIndex = 1 + Math.floor(Math.random() * (MIX_FRAMES.length - 1));
+  }
+  if (!stayInMix) {
+    const mixTabBtn = Array.from(document.querySelectorAll('.tab-btn')).find((b) => b.textContent.includes('صانع مخصص'));
+    if (mixTabBtn) window.setTab('mix', mixTabBtn);
+  } else {
+    window.renderMixResult();
+  }
+  showToast('تم توليد تشكيلة عشوائية 🎲');
+};
+
+// --- MULTI-LINE BIO BUILDER ---
+window.renderBioBuilder = function () {
+  const l1 = document.getElementById('bioLine1')?.value.trim() || 'مصطفى';
+  const l2 = document.getElementById('bioLine2')?.value.trim() || '';
+  const l3 = document.getElementById('bioLine3')?.value.trim() || '';
+  const tpl = document.getElementById('bioTemplateSelect')?.value || 'royal';
+  const isAr = /[\u0600-\u06FF]/.test(l1);
+  const styledName = isAr ? tatweelArabic(l1, 1) : mapAlpha(l1, 0x1D4D0, 0x1D4EA);
+
+  let lines = [];
+  if (tpl === 'royal') {
+    lines.push(`♛ ━━ ${styledName} ━━ ♛`);
+    if (l2) lines.push(`✦ ${l2}`);
+    if (l3) lines.push(`❖ ${l3}`);
+  } else if (tpl === 'gamer') {
+    lines.push(`꧁༒ ${styledName} ༒꧂`);
+    if (l2) lines.push(`⚔️ ${l2}`);
+    if (l3) lines.push(`🏆 ${l3}`);
+  } else {
+    lines.push(`✦ ${styledName} ✦`);
+    if (l2) lines.push(`• ${l2}`);
+    if (l3) lines.push(`↳ ${l3}`);
+  }
+  const out = lines.join('\n');
+  const box = document.getElementById('bioBuilderOutput');
+  if (box) box.textContent = out;
+  return out;
+};
+
+window.copyBioBuilder = function (btn) {
+  window.copyRaw(window.renderBioBuilder(), btn);
+};
+
+window.shareCurrentText = function () {
+  const raw = document.getElementById('textInput').value.trim();
+  const base = `${window.location.origin}${window.location.pathname}`;
+  const url = raw ? `${base}?t=${encodeURIComponent(raw)}` : base;
+  window.copyRaw(url);
+  showToast('تم نسخ رابط المشاركة 🔗');
 };
 
 window.renderAll = function () {
   updateCounts();
   const raw = document.getElementById('textInput').value.trim() || 'مصطفى';
   renderBioPreview(raw);
+  renderMixResult();
+  renderBioBuilder();
 
+  const pngBar = document.getElementById('pngOptionsBar');
+  const mixPanel = document.getElementById('mixPanel');
+  const bioPanel = document.getElementById('bioBuilderPanel');
   const symPanel = document.getElementById('symbolsPanel');
+  const histPanel = document.getElementById('historyPanel');
   const grid = document.getElementById('stylesGrid');
-  if (currentTab === 'symbols') {
-    symPanel.classList.remove('hidden');
-    grid.classList.add('hidden');
-    return;
-  }
-  symPanel.classList.add('hidden');
-  grid.classList.remove('hidden');
+
+  pngBar.classList.toggle('hidden', currentTab !== 'cal');
+  mixPanel.classList.toggle('hidden', currentTab !== 'mix');
+  bioPanel.classList.toggle('hidden', currentTab !== 'bio');
+  symPanel.classList.toggle('hidden', currentTab !== 'symbols');
+  histPanel.classList.toggle('hidden', currentTab !== 'history');
+
+  const isSpecialTab = ['mix', 'bio', 'symbols', 'history'].includes(currentTab);
+  grid.classList.toggle('hidden', isSpecialTab);
+  if (currentTab === 'history') renderHistory();
+  if (isSpecialTab) return;
 
   const query = (document.getElementById('styleSearch')?.value || '').trim().toLowerCase();
   const list = STYLES.filter((s) => {
@@ -444,6 +616,13 @@ window.toggleTheme = function () {
   document.getElementById('themeToggleBtn').textContent = isLight ? '🌙 ليلي' : '☀️ فاتح';
 };
 
+// Hydrate from ?t= share parameter
+const urlText = new URLSearchParams(window.location.search).get('t');
+if (urlText) {
+  document.getElementById('textInput').value = urlText.slice(0, 120);
+}
+
+initMixControls();
 renderSymbols();
 renderAll();
 

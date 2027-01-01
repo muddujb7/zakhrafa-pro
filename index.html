@@ -4,13 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
   <title>Zakhrafa Pro | استوديو زخرفة الخطوط والنصوص العربية والإنجليزية</title>
-  <meta name="description" content="منصة عالمية متكاملة لزخرفة الأسماء والنصوص العربية والإنجليزية بأكثر من 55 خطاً وزخرفة احترافية، مع مكتبة رموز، معاينة البايو، وتصدير كصورة PNG." />
+  <meta name="description" content="منصة عالمية متكاملة لزخرفة الأسماء والنصوص العربية والإنجليزية بأكثر من 55 خطاً وزخرفة احترافية، مع صانع الزخرفة المخصص، صانع البايو، وتصدير PNG شفاف." />
   <meta name="keywords" content="زخرفة نصوص, زخرفة اسماء, زخرفة عربية, زخرفة انجليزية, خطوط عربية, فونتات, زغرفة, fancy text generator, arabic calligraphy" />
   <meta name="robots" content="index, follow" />
   <meta name="theme-color" content="#090b12" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="Zakhrafa Pro | استوديو زخرفة الخطوط والنصوص" />
-  <meta property="og:description" content="أكثر من 55 خطاً وزخرفة عربية وإنجليزية احترافية مع نسخ فوري وتصدير صور PNG." />
+  <meta property="og:description" content="أكثر من 55 خطاً وزخرفة عربية وإنجليزية احترافية مع صانع البايو وتصدير صور PNG شفافة." />
   <meta name="twitter:card" content="summary" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23f59e0b'/%3E%3Cstop offset='100%25' stop-color='%23ec4899'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%23090b12'/%3E%3Crect x='3' y='3' width='58' height='58' rx='14' fill='none' stroke='url(%23g)' stroke-width='3'/%3E%3Ctext x='32' y='43' font-family='Arial,sans-serif' font-weight='900' font-size='30' text-anchor='middle' fill='url(%23g)'%3E✦Z%3C/text%3E%3C/svg%3E" />
@@ -31,6 +31,7 @@
       </div>
       <div class="header-actions">
         <span class="stat-chip" id="stylesCountChip">55+ نمط</span>
+        <button class="icon-btn" onclick="shareCurrentText()" title="نسخ رابط مباشر لهذا النص">🔗 مشاركة</button>
         <button class="icon-btn" id="themeToggleBtn" onclick="toggleTheme()">☀️ فاتح</button>
       </div>
     </header>
@@ -38,6 +39,7 @@
     <section class="composer-card">
       <div class="composer-top">
         <input id="textInput" type="text" value="مصطفى" maxlength="120" placeholder="اكتب اسمك أو جملتك بالعربي أو الإنجليزي..." oninput="renderAll()" />
+        <button class="action-pill random" onclick="randomizeMix()" title="توليد زخرفة عشوائية">🎲 عشوائي</button>
         <button class="action-pill danger" onclick="clearInput()">مسح</button>
       </div>
 
@@ -77,16 +79,95 @@
       <button class="tab-btn" onclick="setTab('ar', this)">زخارف عربية (<span id="cnt-ar">0</span>)</button>
       <button class="tab-btn" onclick="setTab('cal', this)">خطوط فنية + PNG (<span id="cnt-cal">0</span>)</button>
       <button class="tab-btn" onclick="setTab('frames', this)">إطارات وتيجان (<span id="cnt-frames">0</span>)</button>
+      <button class="tab-btn" onclick="setTab('mix', this)">صانع مخصص ✨</button>
+      <button class="tab-btn" onclick="setTab('bio', this)">صانع البايو 📱</button>
       <button class="tab-btn" onclick="setTab('symbols', this)">مكتبة الرموز ✦</button>
       <button class="tab-btn" onclick="setTab('fav', this)">المفضلة ♥ (<span id="cnt-fav">0</span>)</button>
+      <button class="tab-btn" onclick="setTab('history', this)">السجل 🕘 (<span id="cnt-hist">0</span>)</button>
     </nav>
 
-    <section id="symbolsPanel" class="symbols-panel hidden">
-      <div class="symbols-head">
+    <!-- PNG Customizer Bar (shown on Calligraphy tab) -->
+    <section id="pngOptionsBar" class="panel-card hidden" style="margin-bottom:14px;">
+      <div class="panel-row">
+        <span class="label-muted">⚙️ إعدادات تصدير PNG:</span>
+        <select id="pngBgSelect" class="select-input">
+          <option value="dark">خلفية داكنة ملكية</option>
+          <option value="transparent">خلفية شفافة (للمونتاج والتصميم)</option>
+          <option value="gold">تدرج ذهبي فاخر</option>
+          <option value="light">خلفية بيضاء ناعمة</option>
+        </select>
+        <select id="pngSizeSelect" class="select-input">
+          <option value="1200x630">عرضي (1200×630)</option>
+          <option value="1080x1080">مربع (1080×1080)</option>
+          <option value="1080x1920">ستوري / ريلز (1080×1920)</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- Mix & Match Customizer Panel -->
+    <section id="mixPanel" class="panel-card hidden">
+      <div class="panel-head">
+        <h3>✨ صانع الزخرفة المخصص (Mix &amp; Match)</h3>
+        <p>ادمج أي خط مع أي إطار لابتكار زخرفة خاصة بك</p>
+      </div>
+      <div class="mix-controls">
+        <div>
+          <label class="label-muted">1. نوع الخط / التطويل:</label>
+          <select id="mixFontSelect" class="select-input" onchange="renderMixResult()"></select>
+        </div>
+        <div>
+          <label class="label-muted">2. الإطار والرموز:</label>
+          <select id="mixFrameSelect" class="select-input" onchange="renderMixResult()"></select>
+        </div>
+      </div>
+      <div class="mix-result-box" id="mixResultOutput"></div>
+      <div class="card-actions">
+        <button class="copy-btn" onclick="copyMixResult(this)">📋 نسخ الزخرفة المخصصة</button>
+        <button class="action-pill random" onclick="randomizeMix(true)">🎲 خلط عشوائي</button>
+      </div>
+    </section>
+
+    <!-- Multi-line Bio Builder Panel -->
+    <section id="bioBuilderPanel" class="panel-card hidden">
+      <div class="panel-head">
+        <h3>📱 صانع البايو المتكامل (Instagram / TikTok)</h3>
+        <p>رتّب بايو احترافي من عدة أسطر وانسخه بضغطة واحدة</p>
+      </div>
+      <div class="bio-inputs-grid">
+        <input id="bioLine1" class="select-input" type="text" value="مصطفى" placeholder="السطر الأول: الاسم أو اللقب..." oninput="renderBioBuilder()" />
+        <input id="bioLine2" class="select-input" type="text" value="مصمم ومبرمج ويب" placeholder="السطر الثاني: التخصص أو الهواية..." oninput="renderBioBuilder()" />
+        <input id="bioLine3" class="select-input" type="text" value="لا تتوقف حتى تفتخر بنفسك ✨" placeholder="السطر الثالث: عبارة أو رابط..." oninput="renderBioBuilder()" />
+        <select id="bioTemplateSelect" class="select-input" onchange="renderBioBuilder()">
+          <option value="royal">نمط ملكي (تيجان وفواصل)</option>
+          <option value="minimal">نمط ناعم وهادئ</option>
+          <option value="gamer">نمط قيمنق وأساطير</option>
+        </select>
+      </div>
+      <pre class="bio-builder-preview" id="bioBuilderOutput"></pre>
+      <div class="card-actions">
+        <button class="copy-btn" onclick="copyBioBuilder(this)">📋 نسخ البايو كامل</button>
+      </div>
+    </section>
+
+    <!-- Symbols Library Panel -->
+    <section id="symbolsPanel" class="panel-card hidden">
+      <div class="panel-head">
         <h3>✦ مكتبة الرموز والفواصل الجاهزة</h3>
         <p>اضغط على أي رمز لإضافته لنصك أو نسخه مباشرة</p>
       </div>
       <div class="symbols-groups" id="symbolsGroups"></div>
+    </section>
+
+    <!-- History Panel -->
+    <section id="historyPanel" class="panel-card hidden">
+      <div class="panel-head" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <div>
+          <h3>🕘 سجل آخر الزخارف المنسوخة</h3>
+          <p>يتم حفظ آخر 12 زخرفة نسختها تلقائياً على جهازك</p>
+        </div>
+        <button class="action-pill danger" onclick="clearHistory()">مسح السجل</button>
+      </div>
+      <div id="historyList" class="history-list"></div>
     </section>
 
     <main class="styles-grid" id="stylesGrid"></main>
