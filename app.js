@@ -147,22 +147,59 @@ function mapFullwidth(text) {
   }).join('');
 }
 
-const NON_CONN_AR = new Set(['ا','أ','إ','آ','د','ذ','ر','ز','و','ؤ','ة','ء','ى',' ']);
+const AR_BASE_RE = /^[\u0621-\u064A\u066E-\u06D3]$/;
+const AR_COMB_RE = /[\u064B-\u065F\u0670\u0610-\u061A\u06D6-\u06ED]/;
+const NON_CONN_AR = new Set(['ا','أ','إ','آ','ٱ','د','ذ','ر','ز','و','ؤ','ة','ء','ى','ـ',' ']);
+
+function splitArabicGraphemes(text) {
+  const clusters = [];
+  for (const ch of String(text ?? '')) {
+    if (AR_COMB_RE.test(ch) && clusters.length > 0) {
+      clusters[clusters.length - 1] += ch;
+    } else {
+      clusters.push(ch);
+    }
+  }
+  return clusters;
+}
+
 function tatweelArabic(text, count = 1) {
   const pad = 'ـ'.repeat(count);
-  const chars = [...text];
-  return chars.map((ch, idx) => {
-    const next = chars[idx + 1];
-    if (!next || NON_CONN_AR.has(ch) || next === ' ') return ch;
-    if (/[\u0621-\u064A]/.test(ch) && /[\u0621-\u064A]/.test(next)) return ch + pad;
-    return ch;
+  const clusters = splitArabicGraphemes(text);
+  return clusters.map((cluster, idx) => {
+    const base = cluster[0];
+    const nextCluster = clusters[idx + 1];
+    if (!nextCluster) return cluster;
+    const nextBase = nextCluster[0];
+    if (NON_CONN_AR.has(base) || nextBase === 'ـ') return cluster;
+    // Keep Lam-Alef ligature intact
+    if (base === 'ل' && ['ا', 'أ', 'إ', 'آ'].includes(nextBase)) return cluster;
+    if (AR_BASE_RE.test(base) && AR_BASE_RE.test(nextBase)) {
+      return cluster + pad;
+    }
+    return cluster;
   }).join('');
 }
 
 const DIACRITICS_1 = ['َ', 'ُ', 'ِ', 'ْ', 'ّ', 'ٌ'];
 const DIACRITICS_2 = ['ٰ', 'ً', 'ٍ', 'َ', 'ُ', 'ّ'];
 function ornateArabic(text, set = DIACRITICS_1) {
-  return [...text].map((ch, i) => (/[\u0621-\u064A]/.test(ch) ? ch + set[i % set.length] : ch)).join('');
+  return splitArabicGraphemes(text).map((cluster, i) => {
+    const base = cluster[0];
+    // Preserve existing diacritics if already present on this letter
+    if (cluster.length > 1) return cluster;
+    if (AR_BASE_RE.test(base) && base !== 'ـ') {
+      return cluster + set[i % set.length];
+    }
+    return cluster;
+  }).join('');
+}
+
+function joinArabicGraphemes(text, sep) {
+  return splitArabicGraphemes(text)
+    .map((c) => (c === ' ' ? '   ' : c))
+    .join(sep)
+    .replace(new RegExp(`(${sep.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})?   (${sep.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})?`, 'g'), '   ');
 }
 
 const STYLES = [
@@ -209,8 +246,8 @@ const STYLES = [
   { id: 'ar_ayah', cat: 'ar', name: 'زخرفة آية ۝ ۝', fn: (t) => `۝ ${tatweelArabic(t, 1)} ۝` },
   { id: 'ar_andalus', cat: 'ar', name: 'زخرفة أندلسية', fn: (t) => `۞ ${tatweelArabic(t, 2)} ۞` },
   { id: 'ar_editorial', cat: 'ar', name: 'اقتباس أنيق « »', fn: (t) => `« ${tatweelArabic(t, 1)} »` },
-  { id: 'ar_dots', cat: 'ar', name: 'حروف مفصولة بنقاط', fn: (t) => [...t].join('•') },
-  { id: 'ar_dash_sep', cat: 'ar', name: 'حروف مفصولة بشرطات', fn: (t) => [...t].join('ـ') },
+  { id: 'ar_dots', cat: 'ar', name: 'حروف مفصولة بنقاط', fn: (t) => joinArabicGraphemes(t, '•') },
+  { id: 'ar_dash_sep', cat: 'ar', name: 'حروف مفصولة بشرطات', fn: (t) => joinArabicGraphemes(t, 'ـ') },
   { id: 'ar_slashes', cat: 'ar', name: 'إطار مائل نظيف', fn: (t) => `⫷ ${tatweelArabic(t, 1)} ⫸` },
   { id: 'ar_soft', cat: 'ar', name: 'كشيدة طرفية ناعمة', fn: (t) => `ـ ${tatweelArabic(t, 1)} ـ` },
   { id: 'ar_classic_dec', cat: 'ar', name: 'تزيين نقطي هادئ', fn: (t) => `°•. ${tatweelArabic(t, 1)} .•°` },
