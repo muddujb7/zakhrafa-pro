@@ -1,9 +1,10 @@
 'use strict';
 
 let currentTab = 'all';
-let previewPlatform = 'ig';
-const FAV_KEY = 'zakhrafa_pro_favs_v1';
+const FAV_KEY = 'zakhrafa_pro_favs_v2';
+const HIST_KEY = 'zakhrafa_pro_history_v2';
 let favIds = new Set(JSON.parse(localStorage.getItem(FAV_KEY) || '[]'));
+let copyHistory = JSON.parse(localStorage.getItem(HIST_KEY) || '[]');
 
 function escapeHtml(s) {
   return String(s ?? '')
@@ -23,7 +24,6 @@ function mapAlpha(text, upperStart, lowerStart, digitStart = null) {
   }).join('');
 }
 
-// Special Unicode maps where some codepoints have gaps in Mathematical Alphanumeric Symbols
 const SCRIPT_EXC = { B: 'ℬ', E: 'ℰ', F: 'ℱ', H: 'ℋ', I: 'ℐ', L: 'ℒ', M: 'ℳ', R: 'ℛ', e: 'ℯ', g: 'ℊ', o: 'ℴ' };
 function mapScript(text) {
   return [...text].map((ch) => {
@@ -67,6 +67,11 @@ const SUPERSCRIPT = {
   a:'ᵃ', b:'ᵇ', c:'ᶜ', d:'ᵈ', e:'ᵉ', f:'ᶠ', g:'ᵍ', h:'ʰ', i:'ⁱ', j:'ʲ', k:'ᵏ', l:'ˡ', m:'ᵐ',
   n:'ⁿ', o:'ᵒ', p:'ᵖ', q:'q', r:'ʳ', s:'ˢ', t:'ᵗ', u:'ᵘ', v:'ᵛ', w:'ʷ', x:'ˣ', y:'ʸ', z:'ᶻ',
   0:'⁰', 1:'¹', 2:'²', 3:'³', 4:'⁴', 5:'⁵', 6:'⁶', 7:'⁷', 8:'⁸', 9:'⁹'
+};
+
+const SUBSCRIPT = {
+  a:'ₐ', e:'ₑ', h:'ₕ', i:'ᵢ', j:'ⱼ', k:'ₖ', l:'ₗ', m:'ₘ', n:'ₙ', o:'ₒ', p:'ₚ', r:'ᵣ', s:'ₛ',
+  t:'ₜ', u:'ᵤ', v:'ᵥ', x:'ₓ', 0:'₀', 1:'₁', 2:'₂', 3:'₃', 4:'₄', 5:'₅', 6:'₆', 7:'₇', 8:'₈', 9:'₉'
 };
 
 const FLIP_MAP = {
@@ -146,7 +151,7 @@ function ornateArabic(text, set = DIACRITICS_1) {
 }
 
 const STYLES = [
-  // --- English Unicode Fonts (26) ---
+  // --- English Unicode Fonts (28) ---
   { id: 'en_bold', cat: 'en', name: 'Bold Serif', fn: (t) => mapAlpha(t, 0x1D400, 0x1D41A, 0x1D7CE) },
   { id: 'en_italic', cat: 'en', name: 'Italic Serif', fn: (t) => mapAlpha(t, 0x1D434, 0x1D44E) },
   { id: 'en_bold_italic', cat: 'en', name: 'Bold Italic', fn: (t) => mapAlpha(t, 0x1D468, 0x1D482) },
@@ -162,6 +167,7 @@ const STYLES = [
   { id: 'en_mono', cat: 'en', name: 'Typewriter Mono', fn: (t) => mapAlpha(t, 0x1D670, 0x1D68A, 0x1D7F6) },
   { id: 'en_small_caps', cat: 'en', name: 'Small Caps', fn: (t) => [...t.toLowerCase()].map((c) => SMALL_CAPS[c] || c).join('') },
   { id: 'en_super', cat: 'en', name: 'Tiny Superscript', fn: (t) => [...t.toLowerCase()].map((c) => SUPERSCRIPT[c] || c).join('') },
+  { id: 'en_sub', cat: 'en', name: 'Tiny Subscript', fn: (t) => [...t.toLowerCase()].map((c) => SUBSCRIPT[c] || c).join('') },
   { id: 'en_fullwidth', cat: 'en', name: 'Aesthetic Wide', fn: (t) => mapFullwidth(t) },
   { id: 'en_circled', cat: 'en', name: 'Bubble Circled', fn: (t) => mapCircled(t) },
   { id: 'en_neg_circled', cat: 'en', name: 'Dark Bubbles', fn: (t) => mapNegCircled(t) },
@@ -170,58 +176,68 @@ const STYLES = [
   { id: 'en_paren', cat: 'en', name: 'Parenthesized', fn: (t) => mapParenthesized(t) },
   { id: 'en_flip', cat: 'en', name: 'Upside Down', fn: (t) => [...t].reverse().map((c) => FLIP_MAP[c] || c).join('') },
   { id: 'en_strike', cat: 'en', name: 'Strikethrough', fn: (t) => [...t].map((c) => (c === ' ' ? ' ' : c + '\u0336')).join('') },
+  { id: 'en_slash', cat: 'en', name: 'Slash Through', fn: (t) => [...t].map((c) => (c === ' ' ? ' ' : c + '\u0338')).join('') },
   { id: 'en_underline', cat: 'en', name: 'Underline', fn: (t) => [...t].map((c) => (c === ' ' ? ' ' : c + '\u0332')).join('') },
   { id: 'en_double_ul', cat: 'en', name: 'Double Underline', fn: (t) => [...t].map((c) => (c === ' ' ? ' ' : c + '\u0333')).join('') },
-  { id: 'en_wave', cat: 'en', name: 'Wave Connector', fn: (t) => [...t].map((c) => (c === ' ' ? ' ' : c + '\u035C\u0361')).join('') },
   { id: 'en_spaced', cat: 'en', name: 'Spaced Out', fn: (t) => [...t].join(' ') },
 
   // --- Arabic Unicode Decorations (16) ---
-  { id: 'ar_tatweel_1', cat: 'ar', name: 'كشيدة عربية أنيقة', fn: (t) => tatweelArabic(t, 1) },
-  { id: 'ar_tatweel_2', cat: 'ar', name: 'تطويل ملكي فاخر', fn: (t) => tatweelArabic(t, 2) },
+  { id: 'ar_tatweel_1', cat: 'ar', name: 'كشيدة عربية ناعمة', fn: (t) => tatweelArabic(t, 1) },
+  { id: 'ar_tatweel_2', cat: 'ar', name: 'تطويل ملكي متوازن', fn: (t) => tatweelArabic(t, 2) },
   { id: 'ar_tatweel_3', cat: 'ar', name: 'تطويل ممدود طويل', fn: (t) => tatweelArabic(t, 3) },
-  { id: 'ar_tashkeel_1', cat: 'ar', name: 'زخرفة التشكيل الأدبي', fn: (t) => ornateArabic(t, DIACRITICS_1) },
-  { id: 'ar_tashkeel_2', cat: 'ar', name: 'تشكيل + كشيدة', fn: (t) => ornateArabic(tatweelArabic(t, 1), DIACRITICS_2) },
+  { id: 'ar_tashkeel_1', cat: 'ar', name: 'تشكيل أدبي كلاسيكي', fn: (t) => ornateArabic(t, DIACRITICS_1) },
+  { id: 'ar_tashkeel_2', cat: 'ar', name: 'تشكيل + كشيدة ناعمة', fn: (t) => ornateArabic(tatweelArabic(t, 1), DIACRITICS_2) },
   { id: 'ar_quran', cat: 'ar', name: 'أقواس مزخرفة ﴿ ﴾', fn: (t) => `﴿ ${tatweelArabic(t, 1)} ﴾` },
   { id: 'ar_andalus', cat: 'ar', name: 'زخرفة أندلسية', fn: (t) => `۞ ${tatweelArabic(t, 2)} ۞` },
-  { id: 'ar_dots', cat: 'ar', name: 'زخرفة النقاط المتصلة', fn: (t) => [...t].join('•') },
-  { id: 'ar_slashes', cat: 'ar', name: 'زخرفة الخطوط المائلة', fn: (t) => `⫷ ${tatweelArabic(t, 1)} ⫸` },
-  { id: 'ar_waves', cat: 'ar', name: 'أمواج عربية ناعمة', fn: (t) => `〰 ${tatweelArabic(t, 1)} 〰` },
-  { id: 'ar_soft', cat: 'ar', name: 'زخرفة هادئة للبايو', fn: (t) => `ـ ${tatweelArabic(t, 1)} ـ` },
-  { id: 'ar_classic_dec', cat: 'ar', name: 'تزيين كلاسيكي', fn: (t) => `°•. ${tatweelArabic(t, 1)} .•°` },
+  { id: 'ar_editorial', cat: 'ar', name: 'اقتباس أنيق « »', fn: (t) => `« ${tatweelArabic(t, 1)} »` },
+  { id: 'ar_dots', cat: 'ar', name: 'حروف مفصولة بنقاط', fn: (t) => [...t].join('•') },
+  { id: 'ar_slashes', cat: 'ar', name: 'إطار مائل نظيف', fn: (t) => `⫷ ${tatweelArabic(t, 1)} ⫸` },
+  { id: 'ar_soft', cat: 'ar', name: 'كشيدة طرفية ناعمة', fn: (t) => `ـ ${tatweelArabic(t, 1)} ـ` },
+  { id: 'ar_classic_dec', cat: 'ar', name: 'تزيين نقطي هادئ', fn: (t) => `°•. ${tatweelArabic(t, 1)} .•°` },
   { id: 'ar_bracket', cat: 'ar', name: 'أقواس فخمة', fn: (t) => `【 ${tatweelArabic(t, 1)} 】` },
-  { id: 'ar_star_line', cat: 'ar', name: 'خط النجوم العربي', fn: (t) => `⋆｡˚ ${tatweelArabic(t, 1)} ˚｡⋆` },
+  { id: 'ar_star_line', cat: 'ar', name: 'نجوم هادئة', fn: (t) => `⋆ ${tatweelArabic(t, 1)} ⋆` },
+  { id: 'ar_pipe', cat: 'ar', name: 'تسطير عمودي أنيق', fn: (t) => `│ ${tatweelArabic(t, 1)} │` },
+  { id: 'ar_royal_line', cat: 'ar', name: 'خط ملكي مزدوج', fn: (t) => `━━ ${tatweelArabic(t, 2)} ━━` },
 
-  // --- Visual Calligraphy Fonts + PNG Export (7) ---
+  // --- Visual Calligraphy & Editorial Fonts + PNG Export (14) ---
   { id: 'cal_amiri', cat: 'cal', name: 'خط النسخ الأصيل (Amiri)', font: "'Amiri', serif", fn: (t) => t },
   { id: 'cal_ruqaa', cat: 'cal', name: 'خط الرقعة الكلاسيكي (Aref Ruqaa)', font: "'Aref Ruqaa', serif", fn: (t) => t },
-  { id: 'cal_kufi', cat: 'cal', name: 'الخط الكوفي الحديث (Reem Kufi)', font: "'Reem Kufi', sans-serif", fn: (t) => t },
+  { id: 'cal_reem_kufi', cat: 'cal', name: 'الكوفي الهندسي (Reem Kufi)', font: "'Reem Kufi', sans-serif", fn: (t) => t },
+  { id: 'cal_noto_kufi', cat: 'cal', name: 'الكوفي الحديث (Noto Kufi)', font: "'Noto Kufi Arabic', sans-serif", fn: (t) => t },
+  { id: 'cal_scheherazade', cat: 'cal', name: 'الخط التراثي (Scheherazade)', font: "'Scheherazade New', serif", fn: (t) => t },
   { id: 'cal_messiri', cat: 'cal', name: 'خط المسيري (El Messiri)', font: "'El Messiri', sans-serif", fn: (t) => t },
-  { id: 'cal_lalezar', cat: 'cal', name: 'خط العناوين العريض (Lalezar)', font: "'Lalezar', cursive", fn: (t) => t },
+  { id: 'cal_harmattan', cat: 'cal', name: 'الخط المغربي الناعم (Harmattan)', font: "'Harmattan', sans-serif", fn: (t) => t },
+  { id: 'cal_ibm', cat: 'cal', name: 'الخط التحريري (IBM Plex Arabic)', font: "'IBM Plex Sans Arabic', sans-serif", fn: (t) => t },
+  { id: 'cal_readex', cat: 'cal', name: 'الخط الهندسي المرن (Readex Pro)', font: "'Readex Pro', sans-serif", fn: (t) => t },
   { id: 'cal_tajawal', cat: 'cal', name: 'خط تجوال العصري (Tajawal)', font: "'Tajawal', sans-serif", fn: (t) => t },
-  { id: 'cal_cairo', cat: 'cal', name: 'خط القاهرة الثقيل (Cairo Black)', font: "'Cairo', sans-serif", fn: (t) => t },
+  { id: 'cal_almarai', cat: 'cal', name: 'خط المراعي النظيف (Almarai)', font: "'Almarai', sans-serif", fn: (t) => t },
+  { id: 'cal_changa', cat: 'cal', name: 'خط تشانغا الحديث (Changa)', font: "'Changa', sans-serif", fn: (t) => t },
+  { id: 'cal_lalezar', cat: 'cal', name: 'خط العناوين العريض (Lalezar)', font: "'Lalezar', cursive", fn: (t) => t },
+  { id: 'cal_cairo', cat: 'cal', name: 'خط القاهرة الثقيل (Cairo)', font: "'Cairo', sans-serif", fn: (t) => t },
 
-  // --- Frames & Gaming/Bio Decorations (10) ---
+  // --- Clean Classy Frames (12) ---
   { id: 'fr_wings', cat: 'frames', name: 'أجنحة النجوم', fn: (t) => `★彡 ${t} 彡★` },
-  { id: 'fr_tribal', cat: 'frames', name: 'إطار الأساطير (PUBG/FF)', fn: (t) => `꧁༒ ${t} ༒꧂` },
-  { id: 'fr_crown', cat: 'frames', name: 'تاج الملوك', fn: (t) => `👑 『 ${t} 』 👑` },
-  { id: 'fr_spark', cat: 'frames', name: 'توهج وبريق', fn: (t) => `✦ ✧ ${t} ✧ ✦` },
-  { id: 'fr_floral', cat: 'frames', name: 'إطار وردي ناعم', fn: (t) => `❀ ━ ${t} ━ ❀` },
-  { id: 'fr_sword', cat: 'frames', name: 'درع المحارب', fn: (t) => `⚔️ 【 ${t} 】 ⚔️` },
-  { id: 'fr_fire', cat: 'frames', name: 'ناري للستوري', fn: (t) => `🔥 ⚡ ${t} ⚡ 🔥` },
-  { id: 'fr_heart', cat: 'frames', name: 'قلوب أنيقة', fn: (t) => `❥• ${t} •❥` },
-  { id: 'fr_diamond', cat: 'frames', name: 'ألماس فاخر', fn: (t) => `❖ ── ${t} ── ❖` },
-  { id: 'fr_vip', cat: 'frames', name: 'وسام VIP', fn: (t) => `♛『 ${t} 』♛` }
+  { id: 'fr_tribal', cat: 'frames', name: 'إطار كلاسيكي فاخر', fn: (t) => `꧁༒ ${t} ༒꧂` },
+  { id: 'fr_crown', cat: 'frames', name: 'تاج ورموز ملكية', fn: (t) => `♛ 『 ${t} 』 ♛` },
+  { id: 'fr_spark', cat: 'frames', name: 'توهج هادئ', fn: (t) => `✦ ✧ ${t} ✧ ✦` },
+  { id: 'fr_floral', cat: 'frames', name: 'إطار ناعم', fn: (t) => `❀ ━ ${t} ━ ❀` },
+  { id: 'fr_diamond', cat: 'frames', name: 'إطار ألماس', fn: (t) => `❖ ── ${t} ── ❖` },
+  { id: 'fr_heart', cat: 'frames', name: 'قلب أنيق', fn: (t) => `❥• ${t} •❥` },
+  { id: 'fr_laurel', cat: 'frames', name: 'إطار فني مزدوج', fn: (t) => `╔══ ${t} ══╗` },
+  { id: 'fr_corner', cat: 'frames', name: 'زوايا هندسية', fn: (t) => `「 ${t} 」` },
+  { id: 'fr_double_corner', cat: 'frames', name: 'زوايا مزدوجة', fn: (t) => `『 ${t} 』` },
+  { id: 'fr_ornament', cat: 'frames', name: 'زخرفة متناظرة', fn: (t) => `༺ ${t} ༻` },
+  { id: 'fr_crest', cat: 'frames', name: 'وسام نجمي', fn: (t) => `✵ ── ${t} ── ✵` }
 ];
 
 const SYMBOL_GROUPS = [
-  { title: 'تيجان وملكية', items: ['👑', '♛', '♚', '⚜️', '🏆', '💎', '❖', '۞'] },
-  { title: 'نجوم وبريق', items: ['✦', '✧', '★', '☆', '⋆', '✨', '⚡', '🔥'] },
-  { title: 'قلوب ورموز ناعمة', items: ['❤️', '🖤', '🤍', '❥', '♡', '❀', '✿', '🌸'] },
-  { title: 'أقواس وفواصل للبايو', items: ['『', '』', '【', '】', '﴿', '﴾', '꧁', '꧂', '༒', '⫷', '⫸', '━'] },
-  { title: 'ألعاب ورياضة', items: ['⚔️', '🛡️', '🎯', '⚽', '🎮', '🦅', '🦁', '🐺'] }
+  { title: 'تيجان وأوسمة', items: ['♛', '♚', '⚜️', '❖', '۞', '✵', '✴', '✦'] },
+  { title: 'نجوم وفواصل هادئة', items: ['✧', '★', '☆', '⋆', '·', '•', '─', '━'] },
+  { title: 'رموز ناعمة', items: ['❥', '♡', '❀', '✿', '✾', '❁', '☾', '☽'] },
+  { title: 'أقواس وإطارات', items: ['『', '』', '「', '」', '【', '】', '﴿', '﴾', '«', '»', '꧁', '꧂', '༺', '༻'] }
 ];
 
-function showToast(msg = 'تم النسخ بنجاح ✓') {
+function showToast(msg = 'تم النسخ بنجاح') {
   const el = document.getElementById('toast');
   el.textContent = msg;
   el.classList.add('show');
@@ -252,47 +268,29 @@ window.copyRaw = async function (text, btn = null) {
   showToast('تم النسخ بنجاح ✓');
 };
 
-const HIST_KEY = 'zakhrafa_pro_history_v1';
-let copyHistory = JSON.parse(localStorage.getItem(HIST_KEY) || '[]');
+window.copyEncoded = function (btn, encoded) {
+  window.copyRaw(decodeURIComponent(encoded), btn);
+};
 
 function recordHistory(text) {
   if (!text) return;
   copyHistory = [text, ...copyHistory.filter((x) => x !== text)].slice(0, 12);
   try { localStorage.setItem(HIST_KEY, JSON.stringify(copyHistory)); } catch {}
   updateCounts();
-  if (currentTab === 'history') renderHistory();
-}
-
-function renderHistory() {
-  const box = document.getElementById('historyList');
-  if (!box) return;
-  if (!copyHistory.length) {
-    box.innerHTML = '<div style="text-align:center; color:var(--muted); padding:20px;">السجل فارغ حالياً — انسخ أي زخرفة لتظهر هنا.</div>';
-    return;
-  }
-  box.innerHTML = copyHistory.map((item) => `
-    <div class="history-item">
-      <span>${escapeHtml(item)}</span>
-      <button class="copy-btn" style="flex:0 0 auto; padding:6px 14px;" onclick="copyEncoded(this, '${encodeURIComponent(item)}')">📋 نسخ</button>
-    </div>
-  `).join('');
+  if (currentTab === 'saved') renderSavedPanel();
 }
 
 window.clearHistory = function () {
   copyHistory = [];
   localStorage.removeItem(HIST_KEY);
   updateCounts();
-  renderHistory();
+  renderSavedPanel();
   showToast('تم مسح السجل');
-};
-
-window.copyEncoded = function (btn, encoded) {
-  window.copyRaw(decodeURIComponent(encoded), btn);
 };
 
 window.insertSymbol = function (sym) {
   const input = document.getElementById('textInput');
-  input.value = `${input.value} ${sym}`.trim();
+  input.value = input.value.trim() ? `${input.value.trim()} ${sym}` : sym;
   renderAll();
   window.copyRaw(sym);
 };
@@ -312,44 +310,27 @@ function renderSymbols() {
 function updateCounts() {
   const byCat = (c) => STYLES.filter((s) => s.cat === c).length;
   document.getElementById('cnt-all').textContent = STYLES.length;
-  document.getElementById('cnt-en').textContent = byCat('en');
   document.getElementById('cnt-ar').textContent = byCat('ar');
+  document.getElementById('cnt-en').textContent = byCat('en');
   document.getElementById('cnt-cal').textContent = byCat('cal');
   document.getElementById('cnt-frames').textContent = byCat('frames');
-  document.getElementById('cnt-fav').textContent = favIds.size;
-  const histEl = document.getElementById('cnt-hist');
-  if (histEl) histEl.textContent = copyHistory.length;
+  document.getElementById('cnt-saved').textContent = favIds.size + copyHistory.length;
   document.getElementById('stylesCountChip').textContent = `${STYLES.length} نمط`;
 }
 
-function renderBioPreview(raw) {
-  const box = document.getElementById('bioMockPreview');
-  if (!box) return;
-  const isArabic = /[\u0600-\u06FF]/.test(raw);
-  const decorated = isArabic ? `♛ ${tatweelArabic(raw, 1)} ♛` : mapAlpha(raw, 0x1D4D0, 0x1D4EA);
-  if (previewPlatform === 'ig') {
-    box.innerHTML = `
-      <div class="bio-avatar">${escapeHtml([...raw][0] || 'Z')}</div>
-      <div>
-        <div style="font-weight:900; font-size:1rem;">${escapeHtml(decorated)}</div>
-        <div style="font-size:0.78rem; color:var(--muted);">@official_profile • حساب موثّق ✦</div>
-      </div>
-    `;
-  } else {
-    box.innerHTML = `
-      <div class="bio-avatar">🎮</div>
-      <div>
-        <div style="font-weight:900; font-size:1rem;">꧁༒ ${escapeHtml(decorated)} ༒꧂</div>
-        <div style="font-size:0.78rem; color:var(--muted);">Clan Leader • Level 85 🏆</div>
-      </div>
-    `;
+window.exportStylePng = async function (styleId) {
+  const raw = document.getElementById('textInput').value.trim();
+  if (!raw) {
+    showToast('اكتب نصاً أولاً لتصدير الصورة');
+    return;
   }
-}
-
-window.exportStylePng = function (styleId) {
   const styleObj = STYLES.find((s) => s.id === styleId);
   if (!styleObj) return;
-  const raw = document.getElementById('textInput').value.trim() || 'مصطفى';
+
+  if (document.fonts && document.fonts.ready) {
+    try { await document.fonts.ready; } catch {}
+  }
+
   const text = styleObj.fn(raw);
   const canvas = document.getElementById('exportCanvas');
   const sizeVal = document.getElementById('pngSizeSelect')?.value || '1200x630';
@@ -362,29 +343,29 @@ window.exportStylePng = function (styleId) {
 
   if (bgMode !== 'transparent') {
     if (bgMode === 'light') {
-      ctx.fillStyle = '#f8fafc';
+      ctx.fillStyle = '#fafafa';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
     } else if (bgMode === 'gold') {
       const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
-      grad.addColorStop(0, '#451a03');
-      grad.addColorStop(0.5, '#b45309');
-      grad.addColorStop(1, '#451a03');
+      grad.addColorStop(0, '#271a06');
+      grad.addColorStop(0.5, '#785616');
+      grad.addColorStop(1, '#1c1304');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
     } else {
       const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
-      grad.addColorStop(0, '#090b12');
-      grad.addColorStop(0.5, '#1e1b4b');
-      grad.addColorStop(1, '#090b12');
+      grad.addColorStop(0, '#09090b');
+      grad.addColorStop(0.5, '#18181b');
+      grad.addColorStop(1, '#09090b');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
-    ctx.strokeStyle = bgMode === 'light' ? '#0f172a' : '#f59e0b';
-    ctx.lineWidth = 8;
-    ctx.strokeRect(28, 28, canvas.width - 56, canvas.height - 56);
+    ctx.strokeStyle = bgMode === 'light' ? '#18181b' : '#d4af37';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(32, 32, canvas.width - 64, canvas.height - 64);
   }
 
-  ctx.fillStyle = bgMode === 'light' ? '#0f172a' : '#ffffff';
+  ctx.fillStyle = bgMode === 'light' ? '#18181b' : '#fafafa';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const fontFamily = styleObj.font || "'Cairo', sans-serif";
@@ -393,8 +374,8 @@ window.exportStylePng = function (styleId) {
   ctx.fillText(text, canvas.width / 2, canvas.height / 2 - 10, canvas.width - 140);
 
   if (bgMode !== 'transparent') {
-    ctx.fillStyle = bgMode === 'light' ? '#b45309' : '#fbbf24';
-    ctx.font = "700 26px 'Cairo', sans-serif";
+    ctx.fillStyle = bgMode === 'light' ? '#b4860b' : '#d4af37';
+    ctx.font = "600 24px 'Cairo', sans-serif";
     ctx.fillText('Zakhrafa Pro', canvas.width / 2, canvas.height - 72);
   }
 
@@ -407,9 +388,9 @@ window.exportStylePng = function (styleId) {
 
 // --- MIX & MATCH CUSTOMIZER ---
 const MIX_FONTS = [
-  { id: 'none', name: 'بدون تغيير (النص الأصلي)', fn: (t) => t },
+  { id: 'none', name: 'النص الأصلي بدون تعديل', fn: (t) => t },
   { id: 'tat1', name: 'كشيدة عربية ناعمة', fn: (t) => tatweelArabic(t, 1) },
-  { id: 'tat2', name: 'تطويل ملكي فاخر', fn: (t) => tatweelArabic(t, 2) },
+  { id: 'tat2', name: 'تطويل ملكي متوازن', fn: (t) => tatweelArabic(t, 2) },
   { id: 'tash', name: 'تشكيل أدبي + كشيدة', fn: (t) => ornateArabic(tatweelArabic(t, 1), DIACRITICS_1) },
   { id: 'en_script', name: 'English Royal Script', fn: (t) => mapAlpha(t, 0x1D4D0, 0x1D4EA) },
   { id: 'en_bold', name: 'English Bold Serif', fn: (t) => mapAlpha(t, 0x1D400, 0x1D41A, 0x1D7CE) },
@@ -421,14 +402,14 @@ const MIX_FONTS = [
 
 const MIX_FRAMES = [
   { id: 'none', name: 'بدون إطار', wrap: (t) => t },
-  { id: 'crown', name: '👑 『 تاج الملوك 』 👑', wrap: (t) => `👑 『 ${t} 』 👑` },
-  { id: 'tribal', name: '꧁༒ إطار الأساطير ༒꧂', wrap: (t) => `꧁༒ ${t} ༒꧂` },
+  { id: 'crown', name: '♛ 『 إطار ملكي 』 ♛', wrap: (t) => `♛ 『 ${t} 』 ♛` },
+  { id: 'tribal', name: '꧁༒ إطار كلاسيكي ༒꧂', wrap: (t) => `꧁༒ ${t} ༒꧂` },
   { id: 'wings', name: '★彡 أجنحة النجوم 彡★', wrap: (t) => `★彡 ${t} 彡★` },
   { id: 'quran', name: '﴿ أقواس مزخرفة ﴾', wrap: (t) => `﴿ ${t} ﴾` },
-  { id: 'diamond', name: '❖ ── ألماس فاخر ── ❖', wrap: (t) => `❖ ── ${t} ── ❖` },
+  { id: 'diamond', name: '❖ ── ألماس ── ❖', wrap: (t) => `❖ ── ${t} ── ❖` },
   { id: 'spark', name: '✦ ✧ بريق ✧ ✦', wrap: (t) => `✦ ✧ ${t} ✧ ✦` },
-  { id: 'fire', name: '🔥 ⚡ ناري ⚡ 🔥', wrap: (t) => `🔥 ⚡ ${t} ⚡ 🔥` },
-  { id: 'heart', name: '❥• قلوب أنيقة •❥', wrap: (t) => `❥• ${t} •❥` }
+  { id: 'ornament', name: '༺ زخرفة متناظرة ༻', wrap: (t) => `༺ ${t} ༻` },
+  { id: 'corner', name: '「 زوايا نظيفة 」', wrap: (t) => `「 ${t} 」` }
 ];
 
 function initMixControls() {
@@ -440,19 +421,28 @@ function initMixControls() {
 }
 
 window.renderMixResult = function () {
-  const raw = document.getElementById('textInput').value.trim() || 'مصطفى';
+  const raw = document.getElementById('textInput').value.trim();
+  const box = document.getElementById('mixResultOutput');
+  if (!box) return '';
+  if (!raw) {
+    box.textContent = 'اكتب نصاً بالأعلى أولاً...';
+    box.style.opacity = '0.55';
+    return '';
+  }
+  box.style.opacity = '1';
   const fId = document.getElementById('mixFontSelect')?.value || 'tat1';
   const frId = document.getElementById('mixFrameSelect')?.value || 'crown';
   const fontObj = MIX_FONTS.find((x) => x.id === fId) || MIX_FONTS[0];
   const frameObj = MIX_FRAMES.find((x) => x.id === frId) || MIX_FRAMES[0];
   const out = frameObj.wrap(fontObj.fn(raw));
-  const box = document.getElementById('mixResultOutput');
-  if (box) box.textContent = out;
+  box.textContent = out;
   return out;
 };
 
 window.copyMixResult = function (btn) {
-  window.copyRaw(window.renderMixResult(), btn);
+  const res = window.renderMixResult();
+  if (!res) { showToast('اكتب نصاً بالأعلى أولاً'); return; }
+  window.copyRaw(res, btn);
 };
 
 window.randomizeMix = function (stayInMix = false) {
@@ -468,110 +458,111 @@ window.randomizeMix = function (stayInMix = false) {
   } else {
     window.renderMixResult();
   }
-  showToast('تم توليد تشكيلة عشوائية 🎲');
 };
 
-// --- MULTI-LINE BIO BUILDER ---
-window.renderBioBuilder = function () {
-  const l1 = document.getElementById('bioLine1')?.value.trim() || 'مصطفى';
-  const l2 = document.getElementById('bioLine2')?.value.trim() || '';
-  const l3 = document.getElementById('bioLine3')?.value.trim() || '';
-  const tpl = document.getElementById('bioTemplateSelect')?.value || 'royal';
-  const isAr = /[\u0600-\u06FF]/.test(l1);
-  const styledName = isAr ? tatweelArabic(l1, 1) : mapAlpha(l1, 0x1D4D0, 0x1D4EA);
+function renderStyleCard(s, raw) {
+  const out = s.fn(raw);
+  const isFav = favIds.has(s.id);
+  const fontStyle = s.font ? `font-family:${s.font}; font-size:1.42rem;` : '';
+  const pngBtn = s.cat === 'cal'
+    ? `<button class="png-btn" onclick="exportStylePng('${s.id}')">حفظ PNG</button>`
+    : '';
+  const catLabels = { en: 'English', ar: 'عربي', cal: 'خط فني', frames: 'إطار' };
+  return `
+    <article class="style-card">
+      <div class="style-head">
+        <span>${escapeHtml(s.name)}</span>
+        <span class="cat-tag">${catLabels[s.cat] || ''}</span>
+      </div>
+      <div class="style-output" style="${fontStyle}">${escapeHtml(out)}</div>
+      <div class="card-actions">
+        <button class="copy-btn" onclick="copyEncoded(this, '${encodeURIComponent(out)}')">نسخ</button>
+        ${pngBtn}
+        <button class="fav-btn ${isFav ? 'active' : ''}" onclick="toggleFav('${s.id}')" title="حفظ بالمفضلة">♥</button>
+      </div>
+    </article>
+  `;
+}
 
-  let lines = [];
-  if (tpl === 'royal') {
-    lines.push(`♛ ━━ ${styledName} ━━ ♛`);
-    if (l2) lines.push(`✦ ${l2}`);
-    if (l3) lines.push(`❖ ${l3}`);
-  } else if (tpl === 'gamer') {
-    lines.push(`꧁༒ ${styledName} ༒꧂`);
-    if (l2) lines.push(`⚔️ ${l2}`);
-    if (l3) lines.push(`🏆 ${l3}`);
-  } else {
-    lines.push(`✦ ${styledName} ✦`);
-    if (l2) lines.push(`• ${l2}`);
-    if (l3) lines.push(`↳ ${l3}`);
+function renderSavedPanel() {
+  const raw = document.getElementById('textInput').value.trim();
+  const favGrid = document.getElementById('favGrid');
+  const histBox = document.getElementById('historyList');
+  if (favGrid) {
+    const favStyles = STYLES.filter((s) => favIds.has(s.id));
+    if (!favStyles.length) {
+      favGrid.innerHTML = '<div class="empty-state">لا توجد خطوط في المفضلة بعد — اضغط ♥ على أي نمط لحفظه هنا.</div>';
+    } else if (!raw) {
+      favGrid.innerHTML = '<div class="empty-state">اكتب نصاً بالأعلى لمعاينة خطوطك المفضلة.</div>';
+    } else {
+      favGrid.innerHTML = favStyles.map((s) => renderStyleCard(s, raw)).join('');
+    }
   }
-  const out = lines.join('\n');
-  const box = document.getElementById('bioBuilderOutput');
-  if (box) box.textContent = out;
-  return out;
-};
-
-window.copyBioBuilder = function (btn) {
-  window.copyRaw(window.renderBioBuilder(), btn);
-};
+  if (histBox) {
+    if (!copyHistory.length) {
+      histBox.innerHTML = '<div class="empty-state">السجل فارغ حالياً — انسخ أي نص ليظهر هنا.</div>';
+    } else {
+      histBox.innerHTML = copyHistory.map((item) => `
+        <div class="history-item">
+          <span>${escapeHtml(item)}</span>
+          <button class="copy-btn" style="flex:0 0 auto; padding:6px 14px;" onclick="copyEncoded(this, '${encodeURIComponent(item)}')">نسخ</button>
+        </div>
+      `).join('');
+    }
+  }
+}
 
 window.shareCurrentText = function () {
   const raw = document.getElementById('textInput').value.trim();
   const base = `${window.location.origin}${window.location.pathname}`;
   const url = raw ? `${base}?t=${encodeURIComponent(raw)}` : base;
   window.copyRaw(url);
-  showToast('تم نسخ رابط المشاركة 🔗');
+  showToast('تم نسخ رابط المشاركة');
 };
 
 window.renderAll = function () {
   updateCounts();
-  const raw = document.getElementById('textInput').value.trim() || 'مصطفى';
-  renderBioPreview(raw);
+  const inputEl = document.getElementById('textInput');
+  const raw = inputEl.value.trim();
+  document.getElementById('charCounter').textContent = `${inputEl.value.length} / 140`;
+  document.getElementById('clearInputBtn').classList.toggle('hidden', !inputEl.value.length);
+
   renderMixResult();
-  renderBioBuilder();
 
   const pngBar = document.getElementById('pngOptionsBar');
   const mixPanel = document.getElementById('mixPanel');
-  const bioPanel = document.getElementById('bioBuilderPanel');
   const symPanel = document.getElementById('symbolsPanel');
-  const histPanel = document.getElementById('historyPanel');
+  const savedPanel = document.getElementById('savedPanel');
   const grid = document.getElementById('stylesGrid');
 
   pngBar.classList.toggle('hidden', currentTab !== 'cal');
   mixPanel.classList.toggle('hidden', currentTab !== 'mix');
-  bioPanel.classList.toggle('hidden', currentTab !== 'bio');
   symPanel.classList.toggle('hidden', currentTab !== 'symbols');
-  histPanel.classList.toggle('hidden', currentTab !== 'history');
+  savedPanel.classList.toggle('hidden', currentTab !== 'saved');
 
-  const isSpecialTab = ['mix', 'bio', 'symbols', 'history'].includes(currentTab);
+  const isSpecialTab = ['mix', 'symbols', 'saved'].includes(currentTab);
   grid.classList.toggle('hidden', isSpecialTab);
-  if (currentTab === 'history') renderHistory();
+  if (currentTab === 'saved') renderSavedPanel();
   if (isSpecialTab) return;
+
+  if (!raw) {
+    grid.innerHTML = '<div class="empty-state">اكتب اسمك أو أي نص في المربع بالأعلى لتظهر لك جميع الخطوط والزخارف فوراً</div>';
+    return;
+  }
 
   const query = (document.getElementById('styleSearch')?.value || '').trim().toLowerCase();
   const list = STYLES.filter((s) => {
-    const matchTab = currentTab === 'fav' ? favIds.has(s.id) : (currentTab === 'all' || s.cat === currentTab);
+    const matchTab = currentTab === 'all' || s.cat === currentTab;
     const matchSearch = !query || s.name.toLowerCase().includes(query);
     return matchTab && matchSearch;
   });
 
   if (!list.length) {
-    grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; color:var(--muted); padding:34px;">لا توجد نتائج مطابقة حالياً.</div>';
+    grid.innerHTML = '<div class="empty-state">لا توجد خطوط مطابقة لبحثك.</div>';
     return;
   }
 
-  const catLabels = { en: 'English', ar: 'عربي', cal: 'خط فني', frames: 'إطار' };
-  grid.innerHTML = list.map((s) => {
-    const out = s.fn(raw);
-    const isFav = favIds.has(s.id);
-    const fontStyle = s.font ? `font-family:${s.font}; font-size:1.42rem;` : '';
-    const pngBtn = s.cat === 'cal'
-      ? `<button class="png-btn" onclick="exportStylePng('${s.id}')">🖼️ حفظ PNG</button>`
-      : '';
-    return `
-      <article class="style-card">
-        <div class="style-head">
-          <span>${escapeHtml(s.name)}</span>
-          <span class="cat-tag">${catLabels[s.cat] || ''}</span>
-        </div>
-        <div class="style-output" style="${fontStyle}">${escapeHtml(out)}</div>
-        <div class="card-actions">
-          <button class="copy-btn" onclick="copyEncoded(this, '${encodeURIComponent(out)}')">📋 نسخ</button>
-          ${pngBtn}
-          <button class="fav-btn ${isFav ? 'active' : ''}" onclick="toggleFav('${s.id}')" title="حفظ بالمفضلة">♥</button>
-        </div>
-      </article>
-    `;
-  }).join('');
+  grid.innerHTML = list.map((s) => renderStyleCard(s, raw)).join('');
 };
 
 window.toggleFav = function (id) {
@@ -587,26 +578,9 @@ window.setTab = function (tab, btn) {
   renderAll();
 };
 
-window.setPreset = function (txt) {
-  document.getElementById('textInput').value = txt;
-  renderAll();
-};
-
 window.clearInput = function () {
   document.getElementById('textInput').value = '';
   document.getElementById('textInput').focus();
-  renderAll();
-};
-
-window.toggleBioPreview = function () {
-  const on = document.getElementById('livePreviewToggle').checked;
-  document.getElementById('bioPreviewBox').classList.toggle('hidden', !on);
-};
-
-window.setPreviewPlatform = function (platform, btn) {
-  previewPlatform = platform;
-  document.querySelectorAll('.mini-pill').forEach((b) => b.classList.remove('active'));
-  btn.classList.add('active');
   renderAll();
 };
 
@@ -616,10 +590,9 @@ window.toggleTheme = function () {
   document.getElementById('themeToggleBtn').textContent = isLight ? '🌙 ليلي' : '☀️ فاتح';
 };
 
-// Hydrate from ?t= share parameter
 const urlText = new URLSearchParams(window.location.search).get('t');
 if (urlText) {
-  document.getElementById('textInput').value = urlText.slice(0, 120);
+  document.getElementById('textInput').value = urlText.slice(0, 140);
 }
 
 initMixControls();
