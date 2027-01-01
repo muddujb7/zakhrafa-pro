@@ -198,16 +198,19 @@ const STYLES = [
   { id: 'en_brackets', cat: 'en', name: 'Editorial Brackets', fn: (t) => `〔 ${mapAlpha(t, 0x1D5D4, 0x1D5EE, 0x1D7EC)} 〕` },
   { id: 'en_double_angle', cat: 'en', name: 'Classic Angle', fn: (t) => `《 ${mapAlpha(t, 0x1D400, 0x1D41A, 0x1D7CE)} 》` },
 
-  // --- Arabic Unicode Decorations (16) ---
+  // --- Arabic Unicode Decorations (26) ---
   { id: 'ar_tatweel_1', cat: 'ar', name: 'كشيدة عربية ناعمة', fn: (t) => tatweelArabic(t, 1) },
   { id: 'ar_tatweel_2', cat: 'ar', name: 'تطويل ملكي متوازن', fn: (t) => tatweelArabic(t, 2) },
   { id: 'ar_tatweel_3', cat: 'ar', name: 'تطويل ممدود طويل', fn: (t) => tatweelArabic(t, 3) },
   { id: 'ar_tashkeel_1', cat: 'ar', name: 'تشكيل أدبي كلاسيكي', fn: (t) => ornateArabic(t, DIACRITICS_1) },
   { id: 'ar_tashkeel_2', cat: 'ar', name: 'تشكيل + كشيدة ناعمة', fn: (t) => ornateArabic(tatweelArabic(t, 1), DIACRITICS_2) },
+  { id: 'ar_tashkeel_3', cat: 'ar', name: 'تشكيل + تطويل ملكي', fn: (t) => ornateArabic(tatweelArabic(t, 2), DIACRITICS_1) },
   { id: 'ar_quran', cat: 'ar', name: 'أقواس مزخرفة ﴿ ﴾', fn: (t) => `﴿ ${tatweelArabic(t, 1)} ﴾` },
+  { id: 'ar_ayah', cat: 'ar', name: 'زخرفة آية ۝ ۝', fn: (t) => `۝ ${tatweelArabic(t, 1)} ۝` },
   { id: 'ar_andalus', cat: 'ar', name: 'زخرفة أندلسية', fn: (t) => `۞ ${tatweelArabic(t, 2)} ۞` },
   { id: 'ar_editorial', cat: 'ar', name: 'اقتباس أنيق « »', fn: (t) => `« ${tatweelArabic(t, 1)} »` },
   { id: 'ar_dots', cat: 'ar', name: 'حروف مفصولة بنقاط', fn: (t) => [...t].join('•') },
+  { id: 'ar_dash_sep', cat: 'ar', name: 'حروف مفصولة بشرطات', fn: (t) => [...t].join('ـ') },
   { id: 'ar_slashes', cat: 'ar', name: 'إطار مائل نظيف', fn: (t) => `⫷ ${tatweelArabic(t, 1)} ⫸` },
   { id: 'ar_soft', cat: 'ar', name: 'كشيدة طرفية ناعمة', fn: (t) => `ـ ${tatweelArabic(t, 1)} ـ` },
   { id: 'ar_classic_dec', cat: 'ar', name: 'تزيين نقطي هادئ', fn: (t) => `°•. ${tatweelArabic(t, 1)} .•°` },
@@ -215,12 +218,28 @@ const STYLES = [
   { id: 'ar_star_line', cat: 'ar', name: 'نجوم هادئة', fn: (t) => `⋆ ${tatweelArabic(t, 1)} ⋆` },
   { id: 'ar_pipe', cat: 'ar', name: 'تسطير عمودي أنيق', fn: (t) => `│ ${tatweelArabic(t, 1)} │` },
   { id: 'ar_royal_line', cat: 'ar', name: 'خط ملكي مزدوج', fn: (t) => `━━ ${tatweelArabic(t, 2)} ━━` },
+  { id: 'ar_dotted_line', cat: 'ar', name: 'فاصل ناعم متقطع', fn: (t) => `•┈┈┈ ${tatweelArabic(t, 1)} ┈┈┈•` },
+  { id: 'ar_em_dash', cat: 'ar', name: 'شرطة نجمية أنيقة', fn: (t) => `—✦ ${tatweelArabic(t, 1)} ✦—` },
+  { id: 'ar_corner_soft', cat: 'ar', name: 'إطار زاوي ناعم', fn: (t) => `╰┈ ${tatweelArabic(t, 1)} ┈╯` },
+  { id: 'ar_box_top', cat: 'ar', name: 'إطار هندسي رفيع', fn: (t) => `┌─ ${tatweelArabic(t, 1)} ─┐` },
+  { id: 'ar_double_paren', cat: 'ar', name: 'أقواس دائرية مزدوجة', fn: (t) => `⦅ ${tatweelArabic(t, 1)} ⦆` },
+  { id: 'ar_editorial_br', cat: 'ar', name: 'أقواس تحريرية 〔 〕', fn: (t) => `〔 ${tatweelArabic(t, 1)} 〕` },
+  { id: 'ar_double_ang', cat: 'ar', name: 'زوايا كلاسيكية 《 》', fn: (t) => `《 ${tatweelArabic(t, 1)} 》` },
 
-  // --- Visual Calligraphy & Editorial Fonts + PNG Export (20) ---
+  // --- Visual Calligraphy & Editorial Fonts + PNG Export (30) ---
   { id: 'cal_amiri', cat: 'cal', name: 'خط النسخ الأصيل (Amiri)', font: "'Amiri', serif", fn: (t) => t },
   { id: 'cal_ruqaa', cat: 'cal', name: 'خط الرقعة الكلاسيكي (Aref Ruqaa)', font: "'Aref Ruqaa', serif", fn: (t) => t },
+  { id: 'cal_rakkas', cat: 'cal', name: 'خط رقاص الإعلاني (Rakkas)', font: "'Rakkas', cursive", fn: (t) => t },
+  { id: 'cal_lemonada', cat: 'cal', name: 'خط اليد الأنيق (Lemonada)', font: "'Lemonada', cursive", fn: (t) => t },
+  { id: 'cal_gulzar', cat: 'cal', name: 'خط نستعليق الفارسي (Gulzar)', font: "'Gulzar', serif", fn: (t) => t },
+  { id: 'cal_mirza', cat: 'cal', name: 'خط ميرزا الكلاسيكي (Mirza)', font: "'Mirza', serif", fn: (t) => t },
+  { id: 'cal_katibeh', cat: 'cal', name: 'خط كتيبة الرفيع (Katibeh)', font: "'Katibeh', serif", fn: (t) => t },
   { id: 'cal_reem_kufi', cat: 'cal', name: 'الكوفي الهندسي (Reem Kufi)', font: "'Reem Kufi', sans-serif", fn: (t) => t },
+  { id: 'cal_kufam', cat: 'cal', name: 'خط كوفام الحديث (Kufam)', font: "'Kufam', sans-serif", fn: (t) => t },
   { id: 'cal_noto_kufi', cat: 'cal', name: 'الكوفي الحديث (Noto Kufi)', font: "'Noto Kufi Arabic', sans-serif", fn: (t) => t },
+  { id: 'cal_qahiri', cat: 'cal', name: 'خط قاهري الهندسي (Qahiri)', font: "'Qahiri', sans-serif", fn: (t) => t },
+  { id: 'cal_blaka', cat: 'cal', name: 'خط بلاكا المزخرف (Blaka)', font: "'Blaka', cursive", fn: (t) => t },
+  { id: 'cal_marhey', cat: 'cal', name: 'خط مرحي الحيوي (Marhey)', font: "'Marhey', sans-serif", fn: (t) => t },
   { id: 'cal_noto_naskh', cat: 'cal', name: 'النسخ الرقمي (Noto Naskh)', font: "'Noto Naskh Arabic', serif", fn: (t) => t },
   { id: 'cal_scheherazade', cat: 'cal', name: 'الخط التراثي (Scheherazade)', font: "'Scheherazade New', serif", fn: (t) => t },
   { id: 'cal_lateef', cat: 'cal', name: 'الخط الأدبي اللطيف (Lateef)', font: "'Lateef', serif", fn: (t) => t },
@@ -230,6 +249,7 @@ const STYLES = [
   { id: 'cal_ibm', cat: 'cal', name: 'الخط التحريري (IBM Plex Arabic)', font: "'IBM Plex Sans Arabic', sans-serif", fn: (t) => t },
   { id: 'cal_readex', cat: 'cal', name: 'الخط الهندسي المرن (Readex Pro)', font: "'Readex Pro', sans-serif", fn: (t) => t },
   { id: 'cal_vazirmatn', cat: 'cal', name: 'خط وزير الحديث (Vazirmatn)', font: "'Vazirmatn', sans-serif", fn: (t) => t },
+  { id: 'cal_rubik', cat: 'cal', name: 'خط روبيك المتناسق (Rubik)', font: "'Rubik', sans-serif", fn: (t) => t },
   { id: 'cal_mada', cat: 'cal', name: 'خط مدى النظيف (Mada)', font: "'Mada', sans-serif", fn: (t) => t },
   { id: 'cal_tajawal', cat: 'cal', name: 'خط تجوال العصري (Tajawal)', font: "'Tajawal', sans-serif", fn: (t) => t },
   { id: 'cal_almarai', cat: 'cal', name: 'خط المراعي النظيف (Almarai)', font: "'Almarai', sans-serif", fn: (t) => t },
@@ -486,7 +506,7 @@ window.randomizeMix = function (stayInMix = false) {
 function renderStyleCard(s, raw) {
   const out = s.fn(raw);
   const isFav = favIds.has(s.id);
-  const fontStyle = s.font ? `font-family:${s.font}; font-size:1.42rem;` : '';
+  const fontStyle = s.font ? `font-family:${s.font}; font-size:1.58rem; line-height:2.05;` : '';
   const pngBtn = s.cat === 'cal'
     ? `<button class="png-btn" onclick="exportStylePng('${s.id}')">حفظ PNG</button>`
     : '';
@@ -497,7 +517,7 @@ function renderStyleCard(s, raw) {
         <span>${escapeHtml(s.name)}</span>
         <span class="cat-tag">${catLabels[s.cat] || ''}</span>
       </div>
-      <div class="style-output" style="${fontStyle}">${escapeHtml(out)}</div>
+      <div class="style-output" dir="auto" style="${fontStyle}">${escapeHtml(out)}</div>
       <div class="card-actions">
         <button class="copy-btn" onclick="copyEncoded(this, '${encodeURIComponent(out)}')">نسخ</button>
         ${pngBtn}

@@ -1,5 +1,5 @@
-const CACHE_NAME = 'zakhrafa-pro-v4';
-const ASSETS = ['./', './index.html', './styles.css?v=4', './app.js?v=4', './manifest.json'];
+const CACHE_NAME = 'zakhrafa-pro-v5';
+const ASSETS = ['./', './index.html', './styles.css?v=5', './app.js?v=5', './manifest.json'];
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();
