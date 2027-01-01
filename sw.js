@@ -1,5 +1,5 @@
-const CACHE_NAME = 'zakhrafa-pro-v3';
-const ASSETS = ['./', './index.html', './styles.css?v=3', './app.js?v=3', './manifest.json'];
+const CACHE_NAME = 'zakhrafa-pro-v4';
+const ASSETS = ['./', './index.html', './styles.css?v=4', './app.js?v=4', './manifest.json'];
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();
@@ -19,7 +19,6 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first so updates appear immediately even in in-app browsers
   e.respondWith(
     fetch(e.request)
       .then((res) => {

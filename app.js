@@ -14,8 +14,13 @@ function escapeHtml(s) {
     .replace(/"/g, '&quot;');
 }
 
+function normalizeDigits(text) {
+  return String(text ?? '').replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660));
+}
+
 function mapAlpha(text, upperStart, lowerStart, digitStart = null) {
-  return [...text].map((ch) => {
+  const src = digitStart !== null ? normalizeDigits(text) : text;
+  return [...src].map((ch) => {
     const code = ch.charCodeAt(0);
     if (code >= 65 && code <= 90) return String.fromCodePoint(upperStart + (code - 65));
     if (code >= 97 && code <= 122) return String.fromCodePoint(lowerStart + (code - 97));
@@ -26,29 +31,31 @@ function mapAlpha(text, upperStart, lowerStart, digitStart = null) {
 
 const SCRIPT_EXC = { B: 'ℬ', E: 'ℰ', F: 'ℱ', H: 'ℋ', I: 'ℐ', L: 'ℒ', M: 'ℳ', R: 'ℛ', e: 'ℯ', g: 'ℊ', o: 'ℴ' };
 function mapScript(text) {
-  return [...text].map((ch) => {
+  return [...normalizeDigits(text)].map((ch) => {
     if (SCRIPT_EXC[ch]) return SCRIPT_EXC[ch];
     const c = ch.charCodeAt(0);
     if (c >= 65 && c <= 90) return String.fromCodePoint(0x1D49C + (c - 65));
     if (c >= 97 && c <= 122) return String.fromCodePoint(0x1D4B6 + (c - 97));
+    if (c >= 48 && c <= 57) return String.fromCodePoint(0x1D7CE + (c - 48));
     return ch;
   }).join('');
 }
 
 const FRAKTUR_EXC = { C: 'ℭ', H: 'ℌ', I: 'ℑ', R: 'ℜ', Z: 'ℨ' };
 function mapFraktur(text) {
-  return [...text].map((ch) => {
+  return [...normalizeDigits(text)].map((ch) => {
     if (FRAKTUR_EXC[ch]) return FRAKTUR_EXC[ch];
     const c = ch.charCodeAt(0);
     if (c >= 65 && c <= 90) return String.fromCodePoint(0x1D504 + (c - 65));
     if (c >= 97 && c <= 122) return String.fromCodePoint(0x1D51E + (c - 97));
+    if (c >= 48 && c <= 57) return String.fromCodePoint(0x1D7CE + (c - 48));
     return ch;
   }).join('');
 }
 
 const DOUBLE_EXC = { C: 'ℂ', H: 'ℍ', N: 'ℕ', P: 'ℙ', Q: 'ℚ', R: 'ℝ', Z: 'ℤ' };
 function mapDoubleStruck(text) {
-  return [...text].map((ch) => {
+  return [...normalizeDigits(text)].map((ch) => {
     if (DOUBLE_EXC[ch]) return DOUBLE_EXC[ch];
     const c = ch.charCodeAt(0);
     if (c >= 65 && c <= 90) return String.fromCodePoint(0x1D538 + (c - 65));
@@ -60,7 +67,8 @@ function mapDoubleStruck(text) {
 
 const SMALL_CAPS = {
   a:'ᴀ', b:'ʙ', c:'ᴄ', d:'ᴅ', e:'ᴇ', f:'ғ', g:'ɢ', h:'ʜ', i:'ɪ', j:'ᴊ', k:'ᴋ', l:'ʟ', m:'ᴍ',
-  n:'ɴ', o:'ᴏ', p:'ᴘ', q:'ǫ', r:'ʀ', s:'s', t:'ᴛ', u:'ᴜ', v:'ᴠ', w:'ᴡ', x:'x', y:'ʏ', z:'ᴢ'
+  n:'ɴ', o:'ᴏ', p:'ᴘ', q:'ǫ', r:'ʀ', s:'s', t:'ᴛ', u:'ᴜ', v:'ᴠ', w:'ᴡ', x:'x', y:'ʏ', z:'ᴢ',
+  0:'⁰', 1:'¹', 2:'²', 3:'³', 4:'⁴', 5:'⁵', 6:'⁶', 7:'⁷', 8:'⁸', 9:'⁹'
 };
 
 const SUPERSCRIPT = {
@@ -78,11 +86,12 @@ const FLIP_MAP = {
   a:'ɐ', b:'q', c:'ɔ', d:'p', e:'ǝ', f:'ɟ', g:'ƃ', h:'ɥ', i:'ᴉ', j:'ɾ', k:'ʞ', l:'l', m:'ɯ',
   n:'u', o:'o', p:'d', q:'b', r:'ɹ', s:'s', t:'ʇ', u:'n', v:'ʌ', w:'ʍ', x:'x', y:'ʎ', z:'z',
   A:'∀', B:'q', C:'Ɔ', D:'p', E:'Ǝ', F:'Ⅎ', G:'פ', H:'H', I:'I', J:'ſ', K:'ʞ', L:'˥', M:'W',
-  N:'N', O:'O', P:'Ԁ', Q:'Q', R:'ɹ', S:'S', T:'┴', U:'∩', V:'Λ', W:'M', X:'X', Y:'⅄', Z:'Z'
+  N:'N', O:'O', P:'Ԁ', Q:'Q', R:'ɹ', S:'S', T:'┴', U:'∩', V:'Λ', W:'M', X:'X', Y:'⅄', Z:'Z',
+  0:'0', 1:'Ɩ', 2:'ᄅ', 3:'Ɛ', 4:'ㄣ', 5:'ϛ', 6:'9', 7:'ㄥ', 8:'8', 9:'6'
 };
 
 function mapCircled(text) {
-  return [...text].map((ch) => {
+  return [...normalizeDigits(text)].map((ch) => {
     const c = ch.charCodeAt(0);
     if (c >= 65 && c <= 90) return String.fromCodePoint(0x24B6 + c - 65);
     if (c >= 97 && c <= 122) return String.fromCodePoint(0x24D0 + c - 97);
@@ -93,39 +102,45 @@ function mapCircled(text) {
 }
 
 function mapNegCircled(text) {
-  return [...text.toUpperCase()].map((ch) => {
+  return [...normalizeDigits(text).toUpperCase()].map((ch) => {
     const c = ch.charCodeAt(0);
     if (c >= 65 && c <= 90) return String.fromCodePoint(0x1F150 + c - 65);
+    if (c >= 49 && c <= 57) return String.fromCodePoint(0x2776 + c - 49);
+    if (c === 48) return '⓿';
     return ch;
   }).join('');
 }
 
 function mapSquared(text) {
-  return [...text.toUpperCase()].map((ch) => {
+  return [...normalizeDigits(text).toUpperCase()].map((ch) => {
     const c = ch.charCodeAt(0);
     if (c >= 65 && c <= 90) return String.fromCodePoint(0x1F130 + c - 65);
+    if (c >= 48 && c <= 57) return `${ch}\uFE0F\u20E3`;
     return ch;
   }).join('');
 }
 
 function mapNegSquared(text) {
-  return [...text.toUpperCase()].map((ch) => {
+  return [...normalizeDigits(text).toUpperCase()].map((ch) => {
     const c = ch.charCodeAt(0);
     if (c >= 65 && c <= 90) return String.fromCodePoint(0x1F170 + c - 65);
+    if (c >= 48 && c <= 57) return `${ch}\uFE0F\u20E3`;
     return ch;
   }).join('');
 }
 
 function mapParenthesized(text) {
-  return [...text.toLowerCase()].map((ch) => {
+  return [...normalizeDigits(text).toLowerCase()].map((ch) => {
     const c = ch.charCodeAt(0);
     if (c >= 97 && c <= 122) return String.fromCodePoint(0x249C + c - 97);
+    if (c >= 49 && c <= 57) return String.fromCodePoint(0x2474 + c - 49);
+    if (c === 48) return '(0)';
     return ch;
   }).join('');
 }
 
 function mapFullwidth(text) {
-  return [...text].map((ch) => {
+  return [...normalizeDigits(text)].map((ch) => {
     const c = ch.charCodeAt(0);
     if (c >= 33 && c <= 126) return String.fromCodePoint(0xFF01 + c - 33);
     return ch;
@@ -151,35 +166,37 @@ function ornateArabic(text, set = DIACRITICS_1) {
 }
 
 const STYLES = [
-  // --- English Unicode Fonts (28) ---
+  // --- English Unicode Fonts (30) ---
   { id: 'en_bold', cat: 'en', name: 'Bold Serif', fn: (t) => mapAlpha(t, 0x1D400, 0x1D41A, 0x1D7CE) },
-  { id: 'en_italic', cat: 'en', name: 'Italic Serif', fn: (t) => mapAlpha(t, 0x1D434, 0x1D44E) },
-  { id: 'en_bold_italic', cat: 'en', name: 'Bold Italic', fn: (t) => mapAlpha(t, 0x1D468, 0x1D482) },
+  { id: 'en_italic', cat: 'en', name: 'Italic Serif', fn: (t) => mapAlpha(t, 0x1D434, 0x1D44E, 0x1D7E2) },
+  { id: 'en_bold_italic', cat: 'en', name: 'Bold Italic', fn: (t) => mapAlpha(t, 0x1D468, 0x1D482, 0x1D7CE) },
   { id: 'en_script', cat: 'en', name: 'Calligraphy Script', fn: (t) => mapScript(t) },
-  { id: 'en_bold_script', cat: 'en', name: 'Royal Bold Script', fn: (t) => mapAlpha(t, 0x1D4D0, 0x1D4EA) },
+  { id: 'en_bold_script', cat: 'en', name: 'Royal Bold Script', fn: (t) => mapAlpha(t, 0x1D4D0, 0x1D4EA, 0x1D7CE) },
   { id: 'en_fraktur', cat: 'en', name: 'Gothic Fraktur', fn: (t) => mapFraktur(t) },
-  { id: 'en_bold_fraktur', cat: 'en', name: 'Bold Gothic', fn: (t) => mapAlpha(t, 0x1D56C, 0x1D586) },
+  { id: 'en_bold_fraktur', cat: 'en', name: 'Bold Gothic', fn: (t) => mapAlpha(t, 0x1D56C, 0x1D586, 0x1D7CE) },
   { id: 'en_double', cat: 'en', name: 'Double-Struck', fn: (t) => mapDoubleStruck(t) },
   { id: 'en_sans', cat: 'en', name: 'Modern Sans', fn: (t) => mapAlpha(t, 0x1D5A0, 0x1D5BA, 0x1D7E2) },
   { id: 'en_sans_bold', cat: 'en', name: 'Sans Bold', fn: (t) => mapAlpha(t, 0x1D5D4, 0x1D5EE, 0x1D7EC) },
-  { id: 'en_sans_italic', cat: 'en', name: 'Sans Italic', fn: (t) => mapAlpha(t, 0x1D608, 0x1D622) },
-  { id: 'en_sans_bi', cat: 'en', name: 'Sans Bold Italic', fn: (t) => mapAlpha(t, 0x1D63C, 0x1D656) },
+  { id: 'en_sans_italic', cat: 'en', name: 'Sans Italic', fn: (t) => mapAlpha(t, 0x1D608, 0x1D622, 0x1D7E2) },
+  { id: 'en_sans_bi', cat: 'en', name: 'Sans Bold Italic', fn: (t) => mapAlpha(t, 0x1D63C, 0x1D656, 0x1D7EC) },
   { id: 'en_mono', cat: 'en', name: 'Typewriter Mono', fn: (t) => mapAlpha(t, 0x1D670, 0x1D68A, 0x1D7F6) },
-  { id: 'en_small_caps', cat: 'en', name: 'Small Caps', fn: (t) => [...t.toLowerCase()].map((c) => SMALL_CAPS[c] || c).join('') },
-  { id: 'en_super', cat: 'en', name: 'Tiny Superscript', fn: (t) => [...t.toLowerCase()].map((c) => SUPERSCRIPT[c] || c).join('') },
-  { id: 'en_sub', cat: 'en', name: 'Tiny Subscript', fn: (t) => [...t.toLowerCase()].map((c) => SUBSCRIPT[c] || c).join('') },
+  { id: 'en_small_caps', cat: 'en', name: 'Small Caps', fn: (t) => [...normalizeDigits(t).toLowerCase()].map((c) => SMALL_CAPS[c] || c).join('') },
+  { id: 'en_super', cat: 'en', name: 'Tiny Superscript', fn: (t) => [...normalizeDigits(t).toLowerCase()].map((c) => SUPERSCRIPT[c] || c).join('') },
+  { id: 'en_sub', cat: 'en', name: 'Tiny Subscript', fn: (t) => [...normalizeDigits(t).toLowerCase()].map((c) => SUBSCRIPT[c] || c).join('') },
   { id: 'en_fullwidth', cat: 'en', name: 'Aesthetic Wide', fn: (t) => mapFullwidth(t) },
   { id: 'en_circled', cat: 'en', name: 'Bubble Circled', fn: (t) => mapCircled(t) },
   { id: 'en_neg_circled', cat: 'en', name: 'Dark Bubbles', fn: (t) => mapNegCircled(t) },
   { id: 'en_squared', cat: 'en', name: 'Boxed Squared', fn: (t) => mapSquared(t) },
   { id: 'en_neg_squared', cat: 'en', name: 'Dark Squares', fn: (t) => mapNegSquared(t) },
   { id: 'en_paren', cat: 'en', name: 'Parenthesized', fn: (t) => mapParenthesized(t) },
-  { id: 'en_flip', cat: 'en', name: 'Upside Down', fn: (t) => [...t].reverse().map((c) => FLIP_MAP[c] || c).join('') },
+  { id: 'en_flip', cat: 'en', name: 'Upside Down', fn: (t) => [...normalizeDigits(t)].reverse().map((c) => FLIP_MAP[c] || c).join('') },
   { id: 'en_strike', cat: 'en', name: 'Strikethrough', fn: (t) => [...t].map((c) => (c === ' ' ? ' ' : c + '\u0336')).join('') },
   { id: 'en_slash', cat: 'en', name: 'Slash Through', fn: (t) => [...t].map((c) => (c === ' ' ? ' ' : c + '\u0338')).join('') },
   { id: 'en_underline', cat: 'en', name: 'Underline', fn: (t) => [...t].map((c) => (c === ' ' ? ' ' : c + '\u0332')).join('') },
   { id: 'en_double_ul', cat: 'en', name: 'Double Underline', fn: (t) => [...t].map((c) => (c === ' ' ? ' ' : c + '\u0333')).join('') },
   { id: 'en_spaced', cat: 'en', name: 'Spaced Out', fn: (t) => [...t].join(' ') },
+  { id: 'en_brackets', cat: 'en', name: 'Editorial Brackets', fn: (t) => `〔 ${mapAlpha(t, 0x1D5D4, 0x1D5EE, 0x1D7EC)} 〕` },
+  { id: 'en_double_angle', cat: 'en', name: 'Classic Angle', fn: (t) => `《 ${mapAlpha(t, 0x1D400, 0x1D41A, 0x1D7CE)} 》` },
 
   // --- Arabic Unicode Decorations (16) ---
   { id: 'ar_tatweel_1', cat: 'ar', name: 'كشيدة عربية ناعمة', fn: (t) => tatweelArabic(t, 1) },
@@ -199,19 +216,25 @@ const STYLES = [
   { id: 'ar_pipe', cat: 'ar', name: 'تسطير عمودي أنيق', fn: (t) => `│ ${tatweelArabic(t, 1)} │` },
   { id: 'ar_royal_line', cat: 'ar', name: 'خط ملكي مزدوج', fn: (t) => `━━ ${tatweelArabic(t, 2)} ━━` },
 
-  // --- Visual Calligraphy & Editorial Fonts + PNG Export (14) ---
+  // --- Visual Calligraphy & Editorial Fonts + PNG Export (20) ---
   { id: 'cal_amiri', cat: 'cal', name: 'خط النسخ الأصيل (Amiri)', font: "'Amiri', serif", fn: (t) => t },
   { id: 'cal_ruqaa', cat: 'cal', name: 'خط الرقعة الكلاسيكي (Aref Ruqaa)', font: "'Aref Ruqaa', serif", fn: (t) => t },
   { id: 'cal_reem_kufi', cat: 'cal', name: 'الكوفي الهندسي (Reem Kufi)', font: "'Reem Kufi', sans-serif", fn: (t) => t },
   { id: 'cal_noto_kufi', cat: 'cal', name: 'الكوفي الحديث (Noto Kufi)', font: "'Noto Kufi Arabic', sans-serif", fn: (t) => t },
+  { id: 'cal_noto_naskh', cat: 'cal', name: 'النسخ الرقمي (Noto Naskh)', font: "'Noto Naskh Arabic', serif", fn: (t) => t },
   { id: 'cal_scheherazade', cat: 'cal', name: 'الخط التراثي (Scheherazade)', font: "'Scheherazade New', serif", fn: (t) => t },
+  { id: 'cal_lateef', cat: 'cal', name: 'الخط الأدبي اللطيف (Lateef)', font: "'Lateef', serif", fn: (t) => t },
   { id: 'cal_messiri', cat: 'cal', name: 'خط المسيري (El Messiri)', font: "'El Messiri', sans-serif", fn: (t) => t },
   { id: 'cal_harmattan', cat: 'cal', name: 'الخط المغربي الناعم (Harmattan)', font: "'Harmattan', sans-serif", fn: (t) => t },
+  { id: 'cal_markazi', cat: 'cal', name: 'الخط المركزي الكلاسيكي (Markazi)', font: "'Markazi Text', serif", fn: (t) => t },
   { id: 'cal_ibm', cat: 'cal', name: 'الخط التحريري (IBM Plex Arabic)', font: "'IBM Plex Sans Arabic', sans-serif", fn: (t) => t },
   { id: 'cal_readex', cat: 'cal', name: 'الخط الهندسي المرن (Readex Pro)', font: "'Readex Pro', sans-serif", fn: (t) => t },
+  { id: 'cal_vazirmatn', cat: 'cal', name: 'خط وزير الحديث (Vazirmatn)', font: "'Vazirmatn', sans-serif", fn: (t) => t },
+  { id: 'cal_mada', cat: 'cal', name: 'خط مدى النظيف (Mada)', font: "'Mada', sans-serif", fn: (t) => t },
   { id: 'cal_tajawal', cat: 'cal', name: 'خط تجوال العصري (Tajawal)', font: "'Tajawal', sans-serif", fn: (t) => t },
   { id: 'cal_almarai', cat: 'cal', name: 'خط المراعي النظيف (Almarai)', font: "'Almarai', sans-serif", fn: (t) => t },
   { id: 'cal_changa', cat: 'cal', name: 'خط تشانغا الحديث (Changa)', font: "'Changa', sans-serif", fn: (t) => t },
+  { id: 'cal_baloo', cat: 'cal', name: 'الخط الدائري المرن (Baloo)', font: "'Baloo Bhaijaan 2', cursive", fn: (t) => t },
   { id: 'cal_lalezar', cat: 'cal', name: 'خط العناوين العريض (Lalezar)', font: "'Lalezar', cursive", fn: (t) => t },
   { id: 'cal_cairo', cat: 'cal', name: 'خط القاهرة الثقيل (Cairo)', font: "'Cairo', sans-serif", fn: (t) => t },
 
